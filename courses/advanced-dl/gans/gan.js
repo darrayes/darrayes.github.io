@@ -101,4 +101,46 @@
     el.querySelectorAll("button[data-n]").forEach(btn => btn.onclick = () => { const k = +btn.dataset.n; if (!k) { hist.fill(0); n = 0; last = null; } for (let i = 0; i < k; i++) { const z = bm(); last = z; n++; const j = Math.floor((z - xl) / bw); if (j >= 0 && j < bins) hist[j]++; } render(); });
     mu.oninput = sd.oninput = render; render();
   };
+  /* §135 a generator warps noise into data */
+  FIG.warp = el => {
+    el.innerHTML = `<div class="ctrl"><span>generator</span><button type="button" data-g="ss">shift and scale</button><button type="button" data-g="relu">ReLU ramp</button></div>
+      <div class="ctrl ss"><label>μ <input type="range" class="mu" min="0" max="8" step="0.1" value="4"><output></output></label><label>σ <input type="range" class="sd" min="0.2" max="3" step="0.05" value="2.06"><output></output></label></div>
+      <div class="ctrl rl"><label>steepness k <input type="range" class="k" min="0.5" max="20" step="0.5" value="5"><output></output></label></div>
+      <div class="panel"><div class="viz1"></div><div class="viz2"></div><div class="readout"></div></div>`;
+    const q = c => el.querySelector(c), mu = q(".mu"), sd = q(".sd"), kk = q(".k");
+    const relu = a => Math.max(0, a);
+    let g = "relu";
+    const G = z => g === "ss" ? +mu.value + +sd.value * z : 2 + 0.5 * z + 2 * (relu(+kk.value * z + 1) - relu(+kk.value * z - 1));
+    const npdf = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+    const pdata = x => 0.5 * npdf(x, 2, 0.5) + 0.5 * npdf(x, 6, 0.5);
+    const bm = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    const Z = Array.from({ length: 20000 }, bm);
+    function render() {
+      q(".ss").style.display = g === "ss" ? "" : "none"; q(".rl").style.display = g === "relu" ? "" : "none";
+      mu.nextElementSibling.textContent = fmt(+mu.value, 1); sd.nextElementSibling.textContent = fmt(+sd.value, 2); kk.nextElementSibling.textContent = fmt(+kk.value, 1);
+      el.querySelectorAll("button[data-g]").forEach(b => b.classList.toggle("on", b.dataset.g === g));
+      const W = 260, H = 230, x0 = 34, y0 = 200, xmin = -1, xmax = 9;
+      const PX = z => x0 + (z + 3) / 6 * (W - x0 - 10), PY = x => y0 - (x - xmin) / (xmax - xmin) * (y0 - 12);
+      let a = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/>`;
+      a += `<rect x="${x0}" y="${PY(5)}" width="${W - x0 - 10}" height="${PY(3) - PY(5)}" fill="${C.k}" opacity=".12"/><text x="${W - 14}" y="${PY(4) + 4}" text-anchor="end" style="font-size:10px;fill:${C.k}">gap 3–5</text>`;
+      [0, 2, 4, 6, 8].forEach(t => a += `<text x="${x0 - 6}" y="${PY(t) + 4}" text-anchor="end" style="font-size:10.5px;fill:${C.ink2}">${t}</text>`);
+      [-2, 0, 2].forEach(t => a += `<text x="${PX(t)}" y="${y0 + 15}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${String(t).replace("-", "−")}</text>`);
+      let d = ""; for (let i = 0; i <= 300; i++) { const z = -3 + 6 * i / 300; d += (i ? "L" : "M") + PX(z).toFixed(1) + "," + Math.max(4, Math.min(y0, PY(G(z)))).toFixed(1); }
+      a += `<path d="${d}" fill="none" stroke="${C.dec}" stroke-width="2.2"/><text x="${PX(0)}" y="${H - 2}" text-anchor="middle" style="font-size:11px;fill:${C.ink2}">noise z</text><text x="12" y="16" style="font-size:11px;fill:${C.ink2}">x = G(z)</text>`;
+      q(".viz1").innerHTML = svg(W, H, a);
+      const bins = 50, bw = (xmax - xmin) / bins, h = new Array(bins).fill(0); let ingap = 0;
+      Z.forEach(z => { const x = G(z), j = Math.floor((x - xmin) / bw); if (j >= 0 && j < bins) h[j]++; if (x > 3 && x < 5) ingap++; });
+      const W2 = 300, ymax = 1.8, X = x => 12 + (x - xmin) / (xmax - xmin) * (W2 - 24), Y = v => y0 - Math.min(v, ymax) / ymax * (y0 - 20);
+      let b = `<rect width="${W2}" height="${H}" fill="${C.soft}" rx="8"/><rect x="${X(3)}" y="14" width="${X(5) - X(3)}" height="${y0 - 14}" fill="${C.k}" opacity=".12"/>`;
+      h.forEach((c, i) => { const v = c / (Z.length * bw); b += `<rect x="${X(xmin + i * bw)}" y="${Y(v)}" width="${(W2 - 24) / bins - 0.8}" height="${y0 - Y(v)}" fill="${C.dec}" opacity=".55"/>`; });
+      let pd = ""; for (let i = 0; i <= 200; i++) { const x = xmin + (xmax - xmin) * i / 200; pd += (i ? "L" : "M") + X(x).toFixed(1) + "," + Y(pdata(x)).toFixed(1); }
+      b += `<path d="${pd}" fill="none" stroke="${C.ink}" stroke-width="1.8"/>`;
+      [0, 2, 4, 6, 8].forEach(t => b += `<text x="${X(t)}" y="${y0 + 15}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${t}</text>`);
+      b += `<text x="${W2 - 10}" y="${H - 2}" text-anchor="end" style="font-size:11px;fill:${C.ink2}">bars: x = G(z) · line: p_data</text>`;
+      q(".viz2").innerHTML = svg(W2, H, b);
+      q(".readout").innerHTML = `<b>${g === "ss" ? "x = μ + σz" : "x = 2 + 0.5z + 2[ReLU(kz+1) − ReLU(kz−1)]"}</b><br>samples: ${Z.length}<br>share in the gap 3–5: <b>${fmt(ingap / Z.length, 3)}</b><br>data's share: <b>0.023</b><br><span style="color:var(--muted)">${g === "ss" ? "A bell stays one bell, whatever μ and σ." : "Steeper ramp → fewer samples in the gap."}</span>`;
+    }
+    el.querySelectorAll("button[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; render(); });
+    mu.oninput = sd.oninput = kk.oninput = render; render();
+  };
 })();
