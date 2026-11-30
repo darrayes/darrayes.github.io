@@ -59,4 +59,46 @@
     el.querySelectorAll("button[data-n]").forEach(b => b.onclick = () => { const k = +b.dataset.n; if (!k) { counts = [0, 0, 0, 0]; last = null; } for (let i = 0; i < k; i++) { last = Math.random(); counts[pick(last)]++; } render(); });
     render();
   };
+  /* §134 Gaussian curve explorer + Box–Muller sample histogram */
+  FIG.gauss = el => {
+    el.innerHTML = `<div class="ctrl"><label>μ <input type="range" class="mu" min="-3" max="3" step="0.1" value="0"><output></output></label>
+      <label>σ <input type="range" class="sd" min="0.2" max="2.5" step="0.05" value="1"><output></output></label></div>
+      <div class="ctrl"><span>samples of 𝒩(0, 1)</span><button type="button" data-n="1">draw 1</button><button type="button" data-n="100">draw 100</button><button type="button" data-n="5000">draw 5000</button><button type="button" data-n="0">reset</button></div>
+      <div class="panel"><div class="viz1"></div><div class="viz2"></div><div class="readout"></div></div>`;
+    const mu = el.querySelector(".mu"), sd = el.querySelector(".sd"), v1 = el.querySelector(".viz1"), v2 = el.querySelector(".viz2"), ro = el.querySelector(".readout");
+    const pdf = (z, m, s) => Math.exp(-((z - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+    const W = 300, H = 190, xl = -5, xr = 5, base = 160, X = z => 15 + (z - xl) / (xr - xl) * (W - 30);
+    const bins = 40, bw = (xr - xl) / bins; let hist = new Array(bins).fill(0), n = 0, out = 0, last = null;
+    function axis(ymax) {
+      let s = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/><line x1="15" x2="${W - 15}" y1="${base}" y2="${base}" stroke="${C.ink2}"/>`;
+      for (let t = -4; t <= 4; t += 2) s += `<text x="${X(t)}" y="${base + 16}" text-anchor="middle" style="font-size:11px;fill:${C.ink2}">${String(t).replace("-", "−")}</text>`;
+      return s;
+    }
+    function curve(m, s, ymax, col) {
+      let d = ""; for (let i = 0; i <= 200; i++) { const z = xl + i * (xr - xl) / 200; d += (i ? "L" : "M") + X(z).toFixed(1) + "," + (base - pdf(z, m, s) / ymax * 130).toFixed(1); }
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
+    }
+    function render() {
+      const m = +mu.value, s = +sd.value, ymax = Math.max(0.45, pdf(m, m, s));
+      mu.nextElementSibling.textContent = fmt(m, 1); sd.nextElementSibling.textContent = fmt(s, 2);
+      let a = axis(ymax);
+      let band = ""; for (let i = 0; i <= 60; i++) { const z = m - s + 2 * s * i / 60; band += (i ? "L" : "M") + X(z).toFixed(1) + "," + (base - pdf(z, m, s) / ymax * 130).toFixed(1); }
+      a += `<path d="${band}L${X(m + s)},${base}L${X(m - s)},${base}Z" fill="${C.q}" opacity=".22"/>` + curve(m, s, ymax, C.q);
+      a += `<text x="${W - 12}" y="18" text-anchor="end" style="font-size:11px;fill:${C.ink2}">peak = ${fmt(pdf(m, m, s), 4)}</text>`;
+      v1.innerHTML = svg(W, H, a);
+      let b = axis(0.45);
+      if (n) for (let i = 0; i < bins; i++) { const h = hist[i] / (n * bw) / 0.45 * 130; b += `<rect x="${X(xl + i * bw)}" y="${base - h}" width="${(W - 30) / bins - 1}" height="${h}" fill="${C.k}" opacity=".7"/>`; }
+      b += curve(0, 1, 0.45, C.ink);
+      if (last !== null) b += `<path d="M${X(last)},${base + 2} l-5,10 h10 z" fill="${C.ink}"/>`;
+      b += `<text x="${W - 12}" y="18" text-anchor="end" style="font-size:11px;fill:${C.ink2}">bars: samples · line: 𝒩(0, 1)</text>`;
+      v2.innerHTML = svg(W, H, b);
+      let in1 = 0, in2 = 0; for (let i = 0; i < bins; i++) { const c = xl + (i + .5) * bw; if (Math.abs(c) < 1) in1 += hist[i]; if (Math.abs(c) < 2) in2 += hist[i]; }
+      ro.innerHTML = `<b>curve</b>: 𝒩(${fmt(m, 1)}, ${fmt(s * s, 3)})<br>area in μ ± σ: <b>0.6827</b> (always)<br><br><b>samples</b>: ${n}` +
+        (last !== null ? `<br>last z = <b>${fmt(last, 3)}</b>` : "") +
+        (n ? `<br>inside ±1: ${fmt(in1 / n, 3)} (exact 0.683)<br>inside ±2: ${fmt(in2 / n, 3)} (exact 0.954)` : "");
+    }
+    const bm = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    el.querySelectorAll("button[data-n]").forEach(btn => btn.onclick = () => { const k = +btn.dataset.n; if (!k) { hist.fill(0); n = 0; last = null; } for (let i = 0; i < k; i++) { const z = bm(); last = z; n++; const j = Math.floor((z - xl) / bw); if (j >= 0 && j < bins) hist[j]++; } render(); });
+    mu.oninput = sd.oninput = render; render();
+  };
 })();
