@@ -216,4 +216,26 @@
     el.querySelector(".rs").onclick = () => { reset(); render(); };
     reset(); render();
   };
+  /* §143 saturating vs non-saturating generator loss, as functions of D's logit on a fake */
+  FIG.sat = el => {
+    el.innerHTML = `<div class="ctrl"><label>D(G(z)) <input type="range" class="a" min="-6" max="6" step="0.05" value="-3"><output></output></label></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const A = el.querySelector(".a"), sg = a => 1 / (1 + Math.exp(-a));
+    const f1 = a => Math.log(1 - sg(a)), f2 = a => -Math.log(sg(a));     // G minimizes both
+    function render() {
+      const a0 = +A.value, d0 = sg(a0); A.nextElementSibling.textContent = fmt(d0, 4);
+      const W = 420, H = 240, X = a => 30 + (a + 6) / 12 * (W - 50), ylo = -6.5, yhi = 6.5, Y = v => 20 + (yhi - Math.max(ylo, Math.min(yhi, v))) / (yhi - ylo) * (H - 50);
+      let s = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/><line x1="30" x2="${W - 20}" y1="${Y(0)}" y2="${Y(0)}" stroke="${C.ink2}"/>`;
+      const path = f => { let d = ""; for (let i = 0; i <= 240; i++) { const a = -6 + 12 * i / 240; d += (i ? "L" : "M") + X(a).toFixed(1) + "," + Y(f(a)).toFixed(1); } return d; };
+      s += `<path d="${path(f1)}" fill="none" stroke="${C.k}" stroke-width="2.2"/><path d="${path(f2)}" fill="none" stroke="${C.dec}" stroke-width="2.2"/>`;
+      const tan = (f, slope, col) => { const y0 = f(a0), a1 = a0 - 1.5, a2 = a0 + 1.5; return `<line x1="${X(a1)}" y1="${Y(y0 + slope * (a1 - a0))}" x2="${X(a2)}" y2="${Y(y0 + slope * (a2 - a0))}" stroke="${col}" stroke-width="1.4" stroke-dasharray="4 3"/><circle cx="${X(a0)}" cy="${Y(y0)}" r="4.5" fill="${col}"/>`; };
+      s += tan(f1, -d0, C.k) + tan(f2, -(1 - d0), C.dec);
+      [0.01, 0.1, 0.5, 0.9, 0.99].forEach(d => { const a = Math.log(d / (1 - d)); s += `<text x="${X(a)}" y="${H - 8}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${d}</text>`; });
+      s += `<text x="${W - 20}" y="${H - 22}" text-anchor="end" style="font-size:10.5px;fill:${C.mut}">D(G(z)) (logit scale)</text>`;
+      s += `<text x="${W - 26}" y="${Y(2.6)}" text-anchor="end" style="font-size:12px;font-weight:700;fill:${C.dec}">−ln D (non-saturating)</text><text x="40" y="${Y(-3.2)}" style="font-size:12px;font-weight:700;fill:${C.k}">ln(1 − D) (saturating)</text>`;
+      el.querySelector(".viz").innerHTML = svg(W, H, s);
+      el.querySelector(".readout").innerHTML = `D(G(z)) = <b>${fmt(d0, 4)}</b><br>slope of ln(1 − D): <b style="color:${C.k}">${fmt(-d0, 4)}</b><br>slope of −ln D: <b style="color:${C.dec}">${fmt(-(1 - d0), 4)}</b><br>ratio: <b>${fmt((1 - d0) / d0, 1)}×</b><br><span style="color:var(--muted)">G minimizes both, so both move<br>the logit right (toward “real”).<br>Left side = early training.</span>`;
+    }
+    A.oninput = render; render();
+  };
 })();
