@@ -232,7 +232,21 @@ table.t td .katex{font-size:1em}
 .bd-btns button{font:600 13px sans-serif;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer}
 .bd-regret{display:none;margin-top:10px;font-size:14.5px;color:var(--ink2)}
 .bd.revealed .bd-regret{display:block}
-@media (max-width:560px){.bd-arms{grid-template-columns:repeat(2,1fr)}}
+.rg-ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.rg-ctl input[type=range]{flex:1 1 220px;accent-color:var(--dec)}
+.rg-lab{color:var(--ink2);font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.rg-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rg-seg button{font:600 13px sans-serif;border:0;background:var(--bg);color:var(--ink);padding:5px 12px;cursor:pointer}
+.rg-seg button+button{border-left:1px solid var(--line)}.rg-seg button.on{background:var(--dec);color:#fff}
+.rg-main{display:grid;grid-template-columns:minmax(200px,1fr) minmax(220px,1.3fr);gap:14px;margin-bottom:8px}
+.rg-big{display:flex;flex-direction:column;gap:4px;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink2)}
+.rg-big b{font-size:34px;line-height:1.1;color:var(--dec);font-variant-numeric:tabular-nums}
+.rg-big small{font-size:12.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+.rg-row{display:grid;grid-template-columns:62px 1fr 48px;gap:8px;align-items:center;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-top:6px}
+.rg-row i{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.rg-row s{display:block;height:100%;transition:width .15s}
+.rg-row b{text-align:right;font-variant-numeric:tabular-nums}
+#rg-curve{display:block;width:100%;max-width:640px;margin:6px auto 0}
+@media (max-width:560px){.bd-arms{grid-template-columns:repeat(2,1fr)}.rg-main{grid-template-columns:1fr}}
 </style>
 
 <section class="byte extra" id="how">
@@ -244,7 +258,7 @@ table.t td .katex{font-size:1em}
 <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Bytes 22–26</b>: five strategies: random, greedy, ε-greedy, softmax, and UCB (with background B5).<br>
 <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Byte 27 and walkthrough</b>: the strategies compared on one problem.<br>
 <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Next lecture</b>: Monte Carlo methods (Bytes 28–36), where exploration returns in full MDPs.</div>
-<div class="call note"><b>Status</b>These notes are being published one byte at a time. Byte 19 is available now; the rest of the lecture follows the path above.</div>
+<div class="call note"><b>Status</b>These notes are being published one byte at a time. Bytes 19–20 are available now; the rest of the lecture follows the path above.</div>
 </section>
 
 <section class="byte extra" id="notation">
@@ -257,6 +271,9 @@ table.t td .katex{font-size:1em}
 <tr><td>\(A_t,\ R_t\)</td><td>arm pulled at step \(t\), and the reward it paid (same step: bandit convention)</td><td><a href="#b19">Byte 19</a></td></tr>
 <tr><td>\(q_*(a)\)</td><td>true action value of arm \(a\): its expected reward, unknown to the agent</td><td><a href="#b19">Byte 19</a></td></tr>
 <tr><td>\(a^{*}\)</td><td>an optimal arm: \(\arg\max_a q_*(a)\)</td><td><a href="#b19">Byte 19</a></td></tr>
+<tr><td>\(\Delta(a)\)</td><td>gap of arm \(a\): \(q_*(a^{*}) - q_*(a)\)</td><td><a href="#b20">Byte 20</a></td></tr>
+<tr><td>\(T,\ N_T(a)\)</td><td>number of steps so far, and how many of them chose arm \(a\)</td><td><a href="#b20">Byte 20</a></td></tr>
+<tr><td>\(L_T\)</td><td>expected regret after \(T\) steps</td><td><a href="#b20">Byte 20</a></td></tr>
 </table></div>
 <p>Reserved: lower-case \(q_*(a)\), with no state, is the bandit's true value. It never replaces \(Q^{*}(s,a)\) from <a href="../mdp-bellman/#b9">Lecture 1, Byte 9</a>.</p>
 </section>
@@ -368,9 +385,136 @@ table.t td .katex{font-size:1em}
 <div class="call warn"><b>Scope</b>Here each route's reward distribution never changes (a <b>stationary</b> bandit). Real routes change with weather and traffic; that non-stationary case is mentioned in Byte 21 but not developed in this course.</div>
 </section>
 
+<section class="byte" id="b20">
+<h2><span class="num">20</span><span class="tt">The exploration–exploitation dilemma, and regret</span></h2>
+
+<h3>Motivation</h3>
+<p><a href="#b19">Byte 19</a> showed that one delivery can rank the worst route above the best. So the drone must try routes several times. But every morning spent on a poor route costs reward. To compare strategies fairly, we need two things: a name for the two kinds of choice, and <b>one number</b> that measures how much a strategy loses by not knowing \(q_*\). That number is <b>regret</b>.</p>
+
+<h3>The two kinds of choice</h3>
+<p>On each step, before seeing the reward, the agent either:</p>
+<ul>
+<li><b>exploits:</b> chooses the arm that has looked best so far. This collects the most reward <i>today</i>, based on what it currently believes.</li>
+<li><b>explores:</b> chooses any other arm. This may pay less today, but it improves the agent's knowledge, which may pay more on all later days.</li>
+</ul>
+<p>On a single step you can't do both, and this is the <b>dilemma</b>. If you only exploit, you can lock onto an arm that looked good by luck (Byte 19: a 0.16 chance after one try each that Hill beats Market). If you only explore, you never use what you've learned. (<a href="#next">Byte 21</a> will make "looked best so far" precise as an average of observed rewards.)</p>
+
+<h3>Background: the gap of an arm</h3>
+<p>The <b>gap</b> of arm \(a\) is how much less it pays per pull, on average, than the best arm:</p>
+<div class="eq">$$\Delta(a) = q_*(a^{*}) - q_*(a)$$<div class="where">\(\Delta(a) \ge 0\) always, and \(\Delta(a^{*}) = 0\). Its units are reward per pull, like \(q_*\).</div></div>
+<div class="tw"><table class="t">
+<tr><th>Route \(a\)</th><th class="c">\(q_*(a)\)</th><th class="c">\(\Delta(a) = 1.20 - q_*(a)\)</th></tr>
+<tr><td>River</td><td class="c">1.00</td><td class="c"><b>0.20</b></td></tr>
+<tr><td><b>Market</b></td><td class="c">1.20</td><td class="c"><b>0</b></td></tr>
+<tr><td>Hill</td><td class="c">0.70</td><td class="c"><b>0.50</b></td></tr>
+<tr><td>Highway</td><td class="c">1.10</td><td class="c"><b>0.10</b></td></tr>
+</table></div>
+<figure class="fig"><svg viewBox="0 0 680 182" role="img" aria-label="The gap of each route"><text x="80" y="16" class="sm b">Gap Δ(a) = q*(a*) − q*(a): reward lost on each pull of route a, in expectation</text><text x="70" y="46" text-anchor="end" class="sm b" style="fill:#1b1b1a">River</text><rect x="80" y="32" width="173.3" height="20" rx="3" fill="#eb6834" fill-opacity="0.5499999999999999" data-tip="River: Δ = 1.00 − 1.00 = 0.20"/><text x="261.3" y="46" class="sm b" style="fill:#1b1b1a">0.20</text><text x="70" y="80" text-anchor="end" class="sm b" style="fill:#2a78d6">Market</text><text x="88.0" y="80" class="sm b" style="fill:#2a78d6">0.00  (the best route costs nothing)</text><text x="70" y="114" text-anchor="end" class="sm b" style="fill:#1b1b1a">Hill</text><rect x="80" y="100" width="433.3" height="20" rx="3" fill="#eb6834" fill-opacity="0.85" data-tip="Hill: Δ = 1.00 − 0.70 = 0.50"/><text x="521.3" y="114" class="sm b" style="fill:#1b1b1a">0.50</text><text x="70" y="148" text-anchor="end" class="sm b" style="fill:#1b1b1a">Highway</text><rect x="80" y="134" width="86.7" height="20" rx="3" fill="#eb6834" fill-opacity="0.44999999999999984" data-tip="Highway: Δ = 1.00 − 1.10 = 0.10"/><text x="174.7" y="148" class="sm b" style="fill:#1b1b1a">0.10</text><line x1="80.0" x2="80.0" y1="28" y2="164" class="grid"/><text x="80.0" y="176" text-anchor="middle" class="xs">0</text><line x1="253.3" x2="253.3" y1="28" y2="164" class="grid"/><text x="253.3" y="176" text-anchor="middle" class="xs">0.2</text><line x1="426.7" x2="426.7" y1="28" y2="164" class="grid"/><text x="426.7" y="176" text-anchor="middle" class="xs">0.4</text><line x1="600.0" x2="600.0" y1="28" y2="164" class="grid"/><text x="600.0" y="176" text-anchor="middle" class="xs">0.6</text></svg><figcaption><b>What each pull costs.</b> Pulling Market is free. Highway is nearly as good (it costs 0.10 per pull), while Hill costs half a reward unit every time it is chosen.</figcaption></figure>
+
+<h3>Definition: regret</h3>
+<p>After \(T\) steps, the <b>expected regret</b> of a strategy is</p>
+<div class="eq">$$L_T \;=\; T\,q_*(a^{*}) \;-\; \mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big]$$<div class="where">\(T\,q_*(a^{*})\) is the expected total of an imaginary agent that <b>already knew</b> the best arm and pulled it every time. \(\mathbb{E}[\sum_t R_t]\) is the expected total of our strategy; it is an expectation because both the rewards and (for many strategies) the choices are random. \(L_T\) is the reward lost by not knowing \(q_*\). Lower is better, and \(L_T = 0\) only if the strategy always picks \(a^{*}\).</div></div>
+<p><b>A friendlier form.</b> Let \(N_T(a)\) be the number of times arm \(a\) was chosen in the first \(T\) steps, so \(\sum_a N_T(a) = T\). Then</p>
+<div class="eq">$$L_T \;=\; \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\Delta(a)$$<div class="where">Regret is the expected number of pulls of each arm, times what each of those pulls costs.</div></div>
+<p><b>Where this comes from (4 steps).</b></p>
+<ol>
+<li>Linearity of expectation (<a href="../mdp-bellman/#bg-exp">Byte B2</a>): \(\mathbb{E}[\sum_t R_t] = \sum_t \mathbb{E}[R_t]\).</li>
+<li>Condition on which arm was chosen (law of total expectation, <a href="../mdp-bellman/#bg-exp">Byte B2</a>): \(\mathbb{E}[R_t] = \sum_a P(A_t = a)\,q_*(a)\). This works even when the choice depends on past rewards, because an arm's reward distribution never changes (the bandit is stationary, <a href="#b19">Byte 19</a>).</li>
+<li>Swap the sums. \(\sum_t P(A_t = a)\) is the expected number of times \(a\) is chosen, \(\mathbb{E}[N_T(a)]\). (Write \(N_T(a) = \sum_t \mathbb{1}[A_t = a]\), where \(\mathbb{1}[\cdot]\) is 1 if the condition holds and 0 otherwise; the expectation of an indicator is the probability of its condition.) So \(\mathbb{E}[\sum_t R_t] = \sum_a \mathbb{E}[N_T(a)]\,q_*(a)\).</li>
+<li>Since \(\sum_a N_T(a) = T\), we can write \(T\,q_*(a^{*}) = \sum_a \mathbb{E}[N_T(a)]\,q_*(a^{*})\). Subtract step 3 from this to get \(\sum_a \mathbb{E}[N_T(a)]\,\big(q_*(a^{*}) - q_*(a)\big)\). ∎</li>
+</ol>
+
+<h3>Intuition</h3>
+<p>Regret is like a bill. Each pull of arm \(a\) adds \(\Delta(a)\) to it. Pulling the best arm is free, pulling Hill costs 0.5, pulling Highway costs only 0.1. A good strategy keeps the bill small by <b>quickly</b> cutting down pulls of high-gap arms. It can afford to take longer to tell apart arms that are nearly as good (Highway vs. Market).</p>
+
+<h3>Worked example 1: ten mornings</h3>
+<p>Suppose that over 10 mornings the drone flew: River, Market, Hill, Highway, Highway, Market, Market, River, Market, Market.</p>
+<ul>
+<li>Counts: \(N(\text{River}) = 2\), \(N(\text{Market}) = 5\), \(N(\text{Hill}) = 1\), \(N(\text{Highway}) = 2\). Check: \(2 + 5 + 1 + 2 = 10\).</li>
+<li>Regret: \(2(0.20) + 5(0) + 1(0.50) + 2(0.10) = 0.40 + 0.50 + 0.20 = \mathbf{1.10}\).</li>
+<li>Check with the first form: the knows-the-answer agent expects \(10 \times 1.20 = 12.0\). Our choices are worth \(2(1.0) + 5(1.2) + 1(0.7) + 2(1.1) = 10.9\) in expectation, and \(12.0 - 10.9 = 1.10\). ✓</li>
+</ul>
+<div class="call key"><b>Key idea</b>Regret uses <b>expected</b> rewards \(q_*\), not the rewards that actually came out. A lucky on-time delivery on Hill doesn't reduce the bill, because Hill is still a worse choice on average. That's why regret measures the <i>quality of decisions</i>, not luck.</div>
+
+<h3>Worked example 2: four simple plans compared</h3>
+<div class="tw"><table class="t">
+<tr><th>Plan</th><th class="c">\(L_{20}\)</th><th class="c">\(L_{100}\)</th><th class="c">\(L_{1000}\)</th><th>Extra regret per extra morning (long run)</th></tr>
+<tr><td>Always Hill (an unlucky fixed guess)</td><td class="c">10.00</td><td class="c">50.00</td><td class="c">500.00</td><td>0.50</td></tr>
+<tr><td>Always Highway (a lucky fixed guess)</td><td class="c">2.00</td><td class="c">10.00</td><td class="c">100.00</td><td>0.10</td></tr>
+<tr><td>Pick a route at random every morning</td><td class="c">4.00</td><td class="c">20.00</td><td class="c">200.00</td><td>0.20 (the average gap)</td></tr>
+<tr><td>Try each route 3 times, then always fly the best-looking one</td><td class="c">3.30</td><td class="c">12.34</td><td class="c">113.96</td><td>≈ 0.11</td></tr>
+</table></div>
+<p>The last row is called <b>explore-then-commit</b>. Its weakness is that 3 tries each isn't enough to be sure. It ends up committing to Market only <b>39.9%</b> of the time, to Highway 29.5%, to River 23.2% and to Hill 7.4% (ties between equal-looking routes are broken at random). Once it commits wrongly, it pays that route's gap every morning forever. These numbers are exact: they add up every possible outcome of the 12 trial deliveries rather than simulating.</p>
+<figure class="fig"><svg viewBox="0 0 680 290" role="img" aria-label="expected regret versus mornings T"><line class="axis" x1="56" x2="560" y1="250" y2="250"/><line class="axis" x1="56" x2="56" y1="14" y2="250"/><line class="grid" x1="56" x2="560" y1="250.0" y2="250.0"/><text class="xs" x="50" y="253.0" text-anchor="end">0</text><line class="grid" x1="56" x2="560" y1="204.6" y2="204.6"/><text class="xs" x="50" y="207.6" text-anchor="end">10</text><line class="grid" x1="56" x2="560" y1="159.2" y2="159.2"/><text class="xs" x="50" y="162.2" text-anchor="end">20</text><line class="grid" x1="56" x2="560" y1="113.8" y2="113.8"/><text class="xs" x="50" y="116.8" text-anchor="end">30</text><line class="grid" x1="56" x2="560" y1="68.5" y2="68.5"/><text class="xs" x="50" y="71.5" text-anchor="end">40</text><line class="grid" x1="56" x2="560" y1="23.1" y2="23.1"/><text class="xs" x="50" y="26.1" text-anchor="end">50</text><text class="xs" x="56.0" y="265" text-anchor="middle">0</text><text class="xs" x="156.8" y="265" text-anchor="middle">20</text><text class="xs" x="257.6" y="265" text-anchor="middle">40</text><text class="xs" x="358.4" y="265" text-anchor="middle">60</text><text class="xs" x="459.2" y="265" text-anchor="middle">80</text><text class="xs" x="560.0" y="265" text-anchor="middle">100</text><path d="M56.0,250.0 L560.0,23.1" fill="none" stroke="#eb6834" stroke-width="2" /><circle cx="560.0" cy="23.1" r="3" fill="#eb6834" data-tip="Always Hill: T = 100, L = 50.00"/><text class="sm b" x="567.0" y="27.1" style="fill:#eb6834">Always Hill</text><path d="M56.0,250.0 L560.0,159.2" fill="none" stroke="#b77d00" stroke-width="2" /><circle cx="560.0" cy="159.2" r="3" fill="#b77d00" data-tip="Random route: T = 100, L = 20.00"/><text class="sm b" x="567.0" y="163.2" style="fill:#b77d00">Random route</text><path d="M56.0,250.0 L61.0,249.1 L66.1,249.1 L71.1,246.8 L76.2,246.4 L81.2,245.5 L86.2,245.5 L91.3,243.2 L96.3,242.7 L101.4,241.8 L106.4,241.8 L111.4,239.6 L116.5,239.1 L560.0,194.0" fill="none" stroke="#6250d6" stroke-width="2" /><circle cx="560.0" cy="194.0" r="3" fill="#6250d6" data-tip="Explore 3×, commit: T = 100, L = 12.34"/><text class="sm b" x="567.0" y="193.0" style="fill:#6250d6">Explore 3×, commit</text><path d="M56.0,250.0 L560.0,204.6" fill="none" stroke="#2a78d6" stroke-width="2" /><circle cx="560.0" cy="204.6" r="3" fill="#2a78d6" data-tip="Always Highway: T = 100, L = 10.00"/><text class="sm b" x="567.0" y="214.6" style="fill:#2a78d6">Always Highway</text><text class="sm" x="308.0" y="284" text-anchor="middle">mornings T</text><text class="sm" transform="translate(14,132.0) rotate(-90)" text-anchor="middle">expected regret</text></svg><figcaption><b>Regret grows with every morning.</b> Each plan's expected regret over the first 100 mornings (hover a line end for its value). Explore-then-commit pays the average gap during its 12 trial mornings, then about 0.11 per morning after it commits. Note that "always Highway" looks best here only because Highway happens to be nearly as good as Market; nobody could know that in advance, and the same blind guess on Hill gives the top line.</figcaption></figure>
+<p><b>How long should you explore first?</b> Here is \(L_{100}\) for different numbers of trial deliveries per route, \(m\):</p>
+<div class="tw"><table class="t">
+<tr><th>\(m\)</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c"><b>5</b></th><th class="c">8</th><th class="c">10</th><th class="c">15</th><th class="c">25 (all exploring)</th></tr>
+<tr><td>\(L_{100}\)</td><td class="c">14.76</td><td class="c">13.32</td><td class="c">12.34</td><td class="c"><b>11.71</b></td><td class="c">12.09</td><td class="c">12.64</td><td class="c">14.69</td><td class="c">20.00</td></tr>
+</table></div>
+<p>Explore too little and you often commit to the wrong route. Explore too much and you waste mornings on Hill. That's the dilemma, now in numbers. The best \(m\) also depends on the horizon: for \(T = 1000\) it's \(m = 31\) (\(L = 69.44\)), and even then the drone commits to Market only about 60% of the time, because Highway is so close.</p>
+
+<div class="bd" id="etc-demo">
+<h4>Try it: how long should the drone explore?</h4>
+<p>The drone flies each route \(m\) times, then flies the best-looking route for the rest of the \(T\) mornings. Move the slider and watch the bill. All numbers are exact expected values, not random runs.</p>
+<div class="rg-ctl">
+<span class="rg-lab">Horizon \(T\):</span><span class="rg-seg" id="rg-T"></span>
+<label class="rg-lab" for="rg-m">Trial deliveries per route \(m\) = <b id="rg-mv">3</b></label>
+<input type="range" id="rg-m" min="1" max="25" value="3">
+</div>
+<div class="rg-main">
+<div class="rg-big"><span>Expected regret \(L_T\)</span><b id="rg-L">–</b><small id="rg-split"></small><small id="rg-cmp"></small></div>
+<div class="rg-pc"><span class="rg-lab">Where it commits</span><div id="rg-bars"></div></div>
+</div>
+<svg id="rg-curve" viewBox="0 0 640 170" role="img" aria-label="Regret against m for the chosen horizon"></svg>
+<div class="bd-btns"><button type="button" id="rg-best">Jump to the best m</button></div>
+</div>
+<script>
+(function(){
+  const PC=[[0.2402167, 0.3153833, 0.1322833, 0.3121167], [0.2409393, 0.3725902, 0.1012826, 0.2851879], [0.2319171, 0.3989146, 0.0740464, 0.2951219], [0.2209768, 0.4112856, 0.0555525, 0.312185], [0.2104619, 0.4188603, 0.0431043, 0.3275736], [0.2015412, 0.4269846, 0.0348759, 0.3365984], [0.1941968, 0.4371815, 0.0289874, 0.3396343], [0.1881572, 0.4491575, 0.0243793, 0.338306], [0.1829846, 0.4616777, 0.0204999, 0.3348379], [0.1782806, 0.4734973, 0.01717, 0.331052], [0.1737656, 0.4838896, 0.0143539, 0.3279909], [0.1692898, 0.4927399, 0.0120262, 0.325944], [0.1648093, 0.5003634, 0.0101296, 0.3246976], [0.1603473, 0.5072336, 0.008583, 0.3238361], [0.1559562, 0.5137606, 0.0073056, 0.3229776], [0.1516888, 0.5201821, 0.0062337, 0.3218953], [0.1475821, 0.5265615, 0.0053242, 0.3205323], [0.1436519, 0.5328487, 0.0045496, 0.3189498], [0.1398964, 0.5389568, 0.0038908, 0.3172561], [0.136302, 0.5448182, 0.0033317, 0.3155481], [0.1328512, 0.550409, 0.0028576, 0.3138823], [0.1295267, 0.5557458, 0.0024549, 0.3122726], [0.1263154, 0.560868, 0.0021118, 0.3107048], [0.1232083, 0.5658183, 0.0018184, 0.309155], [0.1202001, 0.5706296, 0.001567, 0.3076033], [0.1172876, 0.5753205, 0.0013513, 0.3060406], [0.1144684, 0.5798978, 0.0011662, 0.3044676], [0.1117401, 0.584362, 0.0010072, 0.3028907], [0.1090996, 0.5887123, 0.0008706, 0.3013175], [0.1065431, 0.5929503, 0.0007531, 0.2997536], [0.1040667, 0.5970802, 0.0006519, 0.2982012], [0.1016666, 0.6011085, 0.0005646, 0.2966604], [0.0993388, 0.6050423, 0.0004892, 0.2951296], [0.0970802, 0.6088882, 0.0004242, 0.2936075], [0.0948875, 0.6126514, 0.000368, 0.2920931], [0.0927583, 0.6163358, 0.0003194, 0.2905865], [0.0906899, 0.6199447, 0.0002773, 0.2890882], [0.08868, 0.6234805, 0.0002409, 0.2875986], [0.0867265, 0.6269458, 0.0002094, 0.2861183], [0.0848272, 0.6303431, 0.0001821, 0.2846476], [0.08298, 0.6336751, 0.0001584, 0.2831865], [0.081183, 0.6369443, 0.0001378, 0.2817349], [0.0794343, 0.6401532, 0.0001199, 0.2802926], [0.0777322, 0.6433039, 0.0001044, 0.2788594], [0.076075, 0.6463986, 9.1e-05, 0.2774354], [0.074461, 0.6494392, 7.93e-05, 0.2760205], [0.0728888, 0.6524274, 6.91e-05, 0.2746147], [0.071357, 0.6553648, 6.02e-05, 0.273218], [0.0698641, 0.658253, 5.25e-05, 0.2718304], [0.0684089, 0.6610935, 4.58e-05, 0.2704517], [0.0669902, 0.6638878, 4e-05, 0.269082], [0.0656067, 0.6666372, 3.49e-05, 0.2677212], [0.0642573, 0.6693431, 3.05e-05, 0.2663692], [0.0629409, 0.6720066, 2.66e-05, 0.2650258], [0.0616565, 0.674629, 2.32e-05, 0.2636912], [0.0604031, 0.6772115, 2.03e-05, 0.2623651], [0.0591798, 0.679755, 1.77e-05, 0.2610475], [0.0579855, 0.6822606, 1.55e-05, 0.2597384], [0.0568195, 0.6847293, 1.36e-05, 0.2584377], [0.0556808, 0.687162, 1.19e-05, 0.2571453], [0.0545688, 0.6895597, 1.04e-05, 0.2558612], [0.0534825, 0.6919232, 9.1e-06, 0.2545852], [0.0524214, 0.6942534, 7.9e-06, 0.2533173], [0.0513845, 0.6965511, 6.9e-06, 0.2520575], [0.0503713, 0.698817, 6.1e-06, 0.2508056], [0.0493811, 0.7010519, 5.3e-06, 0.2495617], [0.0484132, 0.7032566, 4.7e-06, 0.2483256], [0.047467, 0.7054317, 4.1e-06, 0.2470973], [0.046542, 0.7075778, 3.6e-06, 0.2458766], [0.0456375, 0.7096957, 3.1e-06, 0.2446637], [0.044753, 0.711786, 2.7e-06, 0.2434583], [0.0438879, 0.7138493, 2.4e-06, 0.2422604], [0.0430418, 0.7158861, 2.1e-06, 0.24107], [0.0422141, 0.7178971, 1.8e-06, 0.239887], [0.0414044, 0.7198827, 1.6e-06, 0.2387113], [0.0406122, 0.7218435, 1.4e-06, 0.2375429], [0.039837, 0.7237801, 1.2e-06, 0.2363817], [0.0390784, 0.7256928, 1.1e-06, 0.2352277], [0.038336, 0.7275823, 1e-06, 0.2340807], [0.0376094, 0.729449, 8e-07, 0.2329408], [0.0368981, 0.7312932, 7e-07, 0.2318079], [0.0362019, 0.7331156, 6e-07, 0.2306819], [0.0355202, 0.7349164, 6e-07, 0.2295628], [0.0348528, 0.7366962, 5e-07, 0.2284505], [0.0341994, 0.7384553, 4e-07, 0.2273449], [0.0335595, 0.7401941, 4e-07, 0.226246], [0.0329328, 0.741913, 3e-07, 0.2251539], [0.0323191, 0.7436124, 3e-07, 0.2240683], [0.0317179, 0.7452926, 3e-07, 0.2229892], [0.0311291, 0.746954, 2e-07, 0.2219166], [0.0305524, 0.7485969, 2e-07, 0.2208505], [0.0299873, 0.7502217, 2e-07, 0.2197908], [0.0294337, 0.7518287, 2e-07, 0.2187374], [0.0288914, 0.7534181, 1e-07, 0.2176904], [0.0283599, 0.7549904, 1e-07, 0.2166495], [0.0278392, 0.7565458, 1e-07, 0.2156149], [0.0273288, 0.7580847, 1e-07, 0.2145864], [0.0268287, 0.7596072, 1e-07, 0.213564], [0.0263386, 0.7611137, 1e-07, 0.2125477], [0.0258582, 0.7626044, 1e-07, 0.2115374], [0.0253873, 0.7640797, 1e-07, 0.210533], [0.0249257, 0.7655397, 0.0, 0.2095345], [0.0244733, 0.7669847, 0.0, 0.208542], [0.0240297, 0.768415, 0.0, 0.2075552], [0.0235949, 0.7698309, 0.0, 0.2065742], [0.0231685, 0.7712325, 0.0, 0.205599], [0.0227505, 0.77262, 0.0, 0.2046295], [0.0223406, 0.7739938, 0.0, 0.2036656], [0.0219387, 0.775354, 0.0, 0.2027073], [0.0215445, 0.7767009, 0.0, 0.2017546], [0.021158, 0.7780345, 0.0, 0.2008074], [0.020779, 0.7793553, 0.0, 0.1998657], [0.0204072, 0.7806633, 0.0, 0.1989295], [0.0200426, 0.7819588, 0.0, 0.1979986], [0.019685, 0.7832419, 0.0, 0.1970731], [0.0193342, 0.7845128, 0.0, 0.196153], [0.0189901, 0.7857718, 0.0, 0.1952381], [0.0186526, 0.787019, 0.0, 0.1943284], [0.0183215, 0.7882545, 0.0, 0.193424], [0.0179966, 0.7894786, 0.0, 0.1925248], [0.0176779, 0.7906914, 0.0, 0.1916306], [0.0173653, 0.7918931, 0.0, 0.1907416], [0.0170585, 0.7930839, 0.0, 0.1898576], [0.0167575, 0.7942638, 0.0, 0.1889787], [0.0164622, 0.7954331, 0.0, 0.1881047], [0.0161724, 0.7965919, 0.0, 0.1872357], [0.015888, 0.7977404, 0.0, 0.1863716], [0.0156089, 0.7988787, 0.0, 0.1855123], [0.0153351, 0.800007, 0.0, 0.1846579], [0.0150663, 0.8011253, 0.0, 0.1838083], [0.0148026, 0.8022339, 0.0, 0.1829635], [0.0145437, 0.8033328, 0.0, 0.1821235], [0.0142896, 0.8044223, 0.0, 0.1812881], [0.0140402, 0.8055024, 0.0, 0.1804574], [0.0137955, 0.8065732, 0.0, 0.1796313], [0.0135552, 0.8076349, 0.0, 0.1788099], [0.0133194, 0.8086876, 0.0, 0.177993], [0.0130879, 0.8097315, 0.0, 0.1771806], [0.0128606, 0.8107666, 0.0, 0.1763728], [0.0126376, 0.811793, 0.0, 0.1755694], [0.0124185, 0.8128109, 0.0, 0.1747705], [0.0122035, 0.8138205, 0.0, 0.173976], [0.0119925, 0.8148217, 0.0, 0.1731859], [0.0117852, 0.8158147, 0.0, 0.1724001], [0.0115817, 0.8167996, 0.0, 0.1716187], [0.011382, 0.8177765, 0.0, 0.1708415], [0.0111858, 0.8187456, 0.0, 0.1700686], [0.0109932, 0.8197068, 0.0, 0.1693], [0.0108041, 0.8206604, 0.0, 0.1685355], [0.0106184, 0.8216064, 0.0, 0.1677752], [0.010436, 0.8225449, 0.0, 0.1670191], [0.010257, 0.823476, 0.0, 0.1662671], [0.0100811, 0.8243998, 0.0, 0.1655191], [0.0099084, 0.8253163, 0.0, 0.1647752], [0.0097388, 0.8262258, 0.0, 0.1640354], [0.0095723, 0.8271281, 0.0, 0.1632996], [0.0094087, 0.8280236, 0.0, 0.1625677], [0.0092481, 0.8289121, 0.0, 0.1618398], [0.0090903, 0.8297939, 0.0, 0.1611158], [0.0089353, 0.8306689, 0.0, 0.1603957], [0.0087831, 0.8315373, 0.0, 0.1596795], [0.0086336, 0.8323992, 0.0, 0.1589672], [0.0084868, 0.8332546, 0.0, 0.1582586], [0.0083426, 0.8341036, 0.0, 0.1575538], [0.0082009, 0.8349462, 0.0, 0.1568528], [0.0080617, 0.8357827, 0.0, 0.1561556], [0.007925, 0.8366129, 0.0, 0.1554621], [0.0077908, 0.837437, 0.0, 0.1547722], [0.0076588, 0.8382551, 0.0, 0.1540861], [0.0075292, 0.8390672, 0.0, 0.1534035], [0.0074019, 0.8398734, 0.0, 0.1527246], [0.0072769, 0.8406738, 0.0, 0.1520493], [0.007154, 0.8414684, 0.0, 0.1513776], [0.0070333, 0.8422573, 0.0, 0.1507094], [0.0069147, 0.8430406, 0.0, 0.1500447], [0.0067982, 0.8438183, 0.0, 0.1493835], [0.0066837, 0.8445905, 0.0, 0.1487258], [0.0065712, 0.8453572, 0.0, 0.1480716], [0.0064607, 0.8461185, 0.0, 0.1474208], [0.0063522, 0.8468745, 0.0, 0.1467734], [0.0062455, 0.8476252, 0.0, 0.1461294], [0.0061407, 0.8483706, 0.0, 0.1454887], [0.0060377, 0.8491109, 0.0, 0.1448514], [0.0059364, 0.8498461, 0.0, 0.1442174], [0.005837, 0.8505763, 0.0, 0.1435868], [0.0057393, 0.8513014, 0.0, 0.1429593], [0.0056432, 0.8520216, 0.0, 0.1423352], [0.0055489, 0.8527368, 0.0, 0.1417143], [0.0054561, 0.8534473, 0.0, 0.1410966], [0.005365, 0.8541529, 0.0, 0.1404821], [0.0052755, 0.8548538, 0.0, 0.1398708], [0.0051874, 0.85555, 0.0, 0.1392626], [0.005101, 0.8562415, 0.0, 0.1386576], [0.005016, 0.8569284, 0.0, 0.1380556], [0.0049324, 0.8576108, 0.0, 0.1374568], [0.0048503, 0.8582886, 0.0, 0.136861], [0.0047697, 0.858962, 0.0, 0.1362683], [0.0046904, 0.859631, 0.0, 0.1356787], [0.0046124, 0.8602956, 0.0, 0.135092], [0.0045358, 0.8609558, 0.0, 0.1345083], [0.0044605, 0.8616118, 0.0, 0.1339277], [0.0043865, 0.8622635, 0.0, 0.1333499], [0.0043138, 0.862911, 0.0, 0.1327752], [0.0042423, 0.8635544, 0.0, 0.1322033], [0.0041721, 0.8641936, 0.0, 0.1316343], [0.004103, 0.8648288, 0.0, 0.1310682], [0.0040351, 0.8654599, 0.0, 0.130505], [0.0039684, 0.866087, 0.0, 0.1299447], [0.0039028, 0.8667101, 0.0, 0.1293871], [0.0038383, 0.8673293, 0.0, 0.1288324], [0.0037749, 0.8679446, 0.0, 0.1282805], [0.0037126, 0.868556, 0.0, 0.1277314], [0.0036514, 0.8691637, 0.0, 0.127185], [0.0035912, 0.8697675, 0.0, 0.1266413], [0.003532, 0.8703676, 0.0, 0.1261004], [0.0034738, 0.870964, 0.0, 0.1255622], [0.0034166, 0.8715567, 0.0, 0.1250267], [0.0033604, 0.8721458, 0.0, 0.1244939], [0.0033051, 0.8727312, 0.0, 0.1239637], [0.0032508, 0.8733131, 0.0, 0.1234361], [0.0031974, 0.8738914, 0.0, 0.1229112], [0.0031448, 0.8744662, 0.0, 0.1223889], [0.0030932, 0.8750375, 0.0, 0.1218692], [0.0030425, 0.8756054, 0.0, 0.1213521], [0.0029925, 0.8761699, 0.0, 0.1208376], [0.0029435, 0.876731, 0.0, 0.1203256], [0.0028952, 0.8772887, 0.0, 0.1198161], [0.0028478, 0.8778431, 0.0, 0.1193091], [0.0028012, 0.8783942, 0.0, 0.1188047], [0.0027553, 0.878942, 0.0, 0.1183027], [0.0027103, 0.8794866, 0.0, 0.1178032], [0.0026659, 0.8800279, 0.0, 0.1173061], [0.0026224, 0.8805661, 0.0, 0.1168115], [0.0025795, 0.8811011, 0.0, 0.1163194], [0.0025374, 0.881633, 0.0, 0.1158296], [0.002496, 0.8821618, 0.0, 0.1153422], [0.0024552, 0.8826875, 0.0, 0.1148573], [0.0024152, 0.8832102, 0.0, 0.1143746], [0.0023758, 0.8837298, 0.0, 0.1138944], [0.0023371, 0.8842464, 0.0, 0.1134165], [0.002299, 0.8847601, 0.0, 0.1129409], [0.0022616, 0.8852708, 0.0, 0.1124676], [0.0022247, 0.8857786, 0.0, 0.1119966], [0.0021885, 0.8862835, 0.0, 0.111528], [0.0021529, 0.8867855, 0.0, 0.1110615], [0.0021179, 0.8872847, 0.0, 0.1105974], [0.0020835, 0.887781, 0.0, 0.1101355], [0.0020496, 0.8882746, 0.0, 0.1096758], [0.0020164, 0.8887653, 0.0, 0.1092183], [0.0019836, 0.8892533, 0.0, 0.1087631]], G=[0.19999999999999996, 0.0, 0.5, 0.09999999999999987], R=['River', 'Market', 'Hill', 'Highway'], BEST=1;
+  const SG=G.reduce((a,b)=>a+b,0), TS=[20,100,1000], COL=["#85837d","#2a78d6","#eb6834","#b77d00"];
+  let T=100, m=3;
+  const $=id=>document.getElementById(id), sl=$("rg-m");
+  const L=(m,T)=>m*SG+(T-4*m)*PC[m-1].reduce((s,p,a)=>s+p*G[a],0);
+  const bestM=T=>{let b=1;for(let k=2;k<=T/4;k++) if(L(k,T)<L(b,T)) b=k; return b;};
+  $("rg-T").innerHTML=TS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join("");
+  $("rg-T").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; T=+b.dataset.t; sl.max=T/4; if(m>T/4) m=T/4; sl.value=m; draw();});
+  sl.addEventListener("input",()=>{m=+sl.value; draw();});
+  $("rg-best").onclick=()=>{m=bestM(T); sl.value=m; draw();};
+  function draw(){
+    [...$("rg-T").children].forEach(b=>b.classList.toggle("on",+b.dataset.t===T));
+    $("rg-mv").textContent=m;
+    const v=L(m,T), ex=m*SG, c=PC[m-1].reduce((s,p,a)=>s+p*G[a],0);
+    $("rg-L").textContent=v.toFixed(2);
+    $("rg-split").innerHTML=`exploring: ${4*m} mornings × ${(SG/4).toFixed(2)} = ${ex.toFixed(2)}<br>committed: ${T-4*m} mornings × ${c.toFixed(3)} = ${((T-4*m)*c).toFixed(2)}`;
+    $("rg-cmp").innerHTML=`for comparison: always Highway ${(G[3]*T).toFixed(2)} · random ${(SG/4*T).toFixed(2)} · always Hill ${(G[2]*T).toFixed(2)}`;
+    $("rg-bars").innerHTML=R.map((r,a)=>{const p=PC[m-1][a];return `<div class="rg-row"><span>${r}</span><i><s style="width:${(100*p).toFixed(1)}%;background:${COL[a]}"></s></i><b>${(100*p).toFixed(1)}%</b></div>`;}).join("");
+    const W=640,H=170,l=44,r=14,t=12,bt=30,M=T/4, ys=[];
+    for(let k=1;k<=M;k++) ys.push(L(k,T));
+    const ymax=Math.max(...ys)*1.05, X=k=>l+(W-l-r)*(k-1)/Math.max(1,M-1), Y=y=>t+(H-t-bt)*(1-y/ymax);
+    const bm=bestM(T);
+    let s=`<line class="axis" x1="${l}" x2="${W-r}" y1="${H-bt}" y2="${H-bt}"/><line class="axis" x1="${l}" x2="${l}" y1="${t}" y2="${H-bt}"/>`;
+    s+=`<path d="${ys.map((y,i)=>(i?"L":"M")+X(i+1).toFixed(1)+","+Y(y).toFixed(1)).join(" ")}" fill="none" stroke="#6250d6" stroke-width="2"/>`;
+    s+=`<circle cx="${X(bm)}" cy="${Y(L(bm,T))}" r="4" fill="none" stroke="#1baf7a" stroke-width="2"/><text class="xs" x="${X(bm)}" y="${Y(L(bm,T))+16}" text-anchor="middle" style="fill:#1baf7a">best m = ${bm}</text>`;
+    s+=`<line x1="${X(m)}" x2="${X(m)}" y1="${t}" y2="${H-bt}" stroke="#eb6834" stroke-dasharray="3 3"/><circle cx="${X(m)}" cy="${Y(v)}" r="5" fill="#eb6834"/>`;
+    s+=`<text class="xs" x="${l-6}" y="${t+4}" text-anchor="end">${ymax.toFixed(0)}</text><text class="xs" x="${l-6}" y="${H-bt+3}" text-anchor="end">0</text>`;
+    s+=`<text class="xs" x="${l}" y="${H-bt+14}" text-anchor="middle">1</text><text class="xs" x="${W-r}" y="${H-bt+14}" text-anchor="end">${M} (all exploring)</text>`;
+    s+=`<text class="sm" x="${(l+W-r)/2}" y="${H-4}" text-anchor="middle">trial deliveries per route m</text><text class="sm" transform="translate(12,${(t+H-bt)/2}) rotate(-90)" text-anchor="middle">regret</text>`;
+    $("rg-curve").innerHTML=s;
+  }
+  draw();
+})();
+</script>
+
+<h3>Why all four lines are straight</h3>
+<p>Every plan in the table eventually pays a <b>fixed amount per morning</b>, so \(L_T\) grows in proportion to \(T\) (<b>linear regret</b>). A strategy that keeps learning would pull bad routes <b>less and less often</b>, so its \(L_T\) curve would bend and flatten (<b>sublinear regret</b>). Bytes 22–26 build strategies that aim for this.</p>
+<div class="call warn"><b>Hedge</b>It's a known theoretical result (Lai and Robbins, 1985) that, for problems like this one, no strategy can keep regret growing more slowly than roughly in proportion to \(\log T\). UCB (Byte 26) is designed to grow at that kind of rate. These are statements about how regret grows over long runs, not guarantees for any particular 20-morning run.</div>
+<div class="call shape"><b>Shape &amp; units check</b>\(\Delta \in \mathbb{R}^{k}_{\ge 0}\) and \(\mathbb{E}[N_T] \in \mathbb{R}^{k}_{\ge 0}\) with entries summing to \(T\). \(L_T = \mathbb{E}[N_T] \cdot \Delta\) is a dot product of two \(k\)-vectors, so it's a scalar in reward units. Units check: (pulls) × (reward per pull) = reward.</div>
+<div class="call note"><b>Practical note</b>The agent can't compute its own regret, because that needs \(q_*\). Regret is a yardstick for us, the designers, to compare strategies on problems where we know the answer (like this one).</div>
+</section>
+
 <section class="byte extra" id="next">
 <h2><span class="num">·</span><span class="tt">Coming next</span></h2>
-<p>The next bytes, in order: <b>20</b> the exploration–exploitation dilemma and regret · <b>B4</b> sample averages and the incremental mean · <b>21</b> action-value estimates \(Q_t(a)\) · <b>22</b> random · <b>23</b> greedy · <b>24</b> ε-greedy · <b>25</b> softmax · <b>B5</b> how uncertainty shrinks with more samples · <b>26</b> UCB · <b>27</b> the strategies compared, and a hand-traced walkthrough.</p>
+<p>The next bytes, in order: <b>B4</b> sample averages and the incremental mean · <b>21</b> action-value estimates \(Q_t(a)\) · <b>22</b> random · <b>23</b> greedy · <b>24</b> ε-greedy · <b>25</b> softmax · <b>B5</b> how uncertainty shrinks with more samples · <b>26</b> UCB · <b>27</b> the strategies compared, and a hand-traced walkthrough.</p>
 </section>
 
 </div></main>
