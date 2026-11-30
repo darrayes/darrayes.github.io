@@ -238,4 +238,53 @@
     }
     A.oninput = render; render();
   };
+  /* §151 the best discriminator D* and the JS landscape for a bell-shaped generator */
+  FIG.dstar = el => {
+    el.innerHTML = `<div class="ctrl"><label>center μ <input type="range" class="mu" min="-2" max="16" step="0.05" value="7.5"><output></output></label><label>spread σ <input type="range" class="sd" min="0.2" max="3" step="0.02" value="0.5"><output></output></label><button type="button" class="rs">reset</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const MU = el.querySelector(".mu"), SD = el.querySelector(".sd"), LN2 = Math.log(2);
+    const lnN = (x, m, s) => -(x - m) * (x - m) / (2 * s * s) - Math.log(s * Math.sqrt(2 * Math.PI));
+    const lae = (a, b) => { const m = Math.max(a, b); return m === -Infinity ? m : m + Math.log(Math.exp(a - m) + Math.exp(b - m)); };
+    const lpd = x => lae(lnN(x, 2, 0.5), lnN(x, 6, 0.5)) + Math.log(0.5);
+    const GX = [], N = 2400, lo = -12, hi = 28, h = (hi - lo) / N;
+    for (let i = 0; i <= N; i++) GX.push(lo + i * h);
+    const LPD = GX.map(lpd);
+    function JS(mu, sd) {      // 0.5 KL(p_data || pbar) + 0.5 KL(p_g || pbar), on the grid
+      let t = 0;
+      for (let i = 0; i <= N; i++) {
+        const a = LPD[i], b = lnN(GX[i], mu, sd), m = lae(a, b) - LN2;
+        t += 0.5 * Math.exp(a) * (a - m) + 0.5 * Math.exp(b) * (b - m);
+      }
+      return Math.max(0, Math.min(LN2, t * h));
+    }
+    function render() {
+      const mu = +MU.value, sd = +SD.value;
+      MU.nextElementSibling.textContent = fmt(mu, 2); SD.nextElementSibling.textContent = fmt(sd, 2);
+      const W = 440, H = 350, x0 = -2, x1 = 16, X = x => 34 + (x - x0) / (x1 - x0) * (W - 50);
+      const top = 22, base = 170, Yd = v => base - v / 0.85 * (base - top), Yp = v => base - v * (base - top);
+      let s = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/><line x1="30" x2="${W - 12}" y1="${base}" y2="${base}" stroke="${C.ink2}"/>`;
+      s += `<line x1="30" x2="${W - 12}" y1="${Yp(.5)}" y2="${Yp(.5)}" stroke="${C.line}" stroke-dasharray="3 3"/><text x="${W - 14}" y="${Yp(.5) - 4}" text-anchor="end" style="font-size:10px;fill:${C.mut}">½</text>`;
+      const path = f => { let d = ""; for (let i = 0; i <= 360; i++) { const x = x0 + (x1 - x0) * i / 360; d += (i ? "L" : "M") + X(x).toFixed(1) + "," + f(x).toFixed(1); } return d; };
+      s += `<path d="${path(x => Yd(Math.min(0.85, Math.exp(lpd(x)))))}" fill="${C.ink}" fill-opacity=".12" stroke="${C.ink}" stroke-width="1.6"/>`;
+      s += `<path d="${path(x => Yd(Math.min(0.85, Math.exp(lnN(x, mu, sd)))))}" fill="${C.dec}" fill-opacity=".14" stroke="${C.dec}" stroke-width="1.6"/>`;
+      s += `<path d="${path(x => { const a = lpd(x), b = lnN(x, mu, sd); return Yp(1 / (1 + Math.exp(b - a))); })}" fill="none" stroke="${C.k}" stroke-width="2.6"/>`;
+      [0, 2, 4, 6, 8, 10, 12, 14, 16].forEach(t => s += `<text x="${X(t)}" y="${base + 14}" text-anchor="middle" style="font-size:10px;fill:${C.ink2}">${t}</text>`);
+      s += `<text x="36" y="16" style="font-size:11px;fill:${C.ink}"><tspan font-style="italic">p</tspan><tspan dy="3" style="font-size:0.75em">data</tspan></text><text x="${W / 2 - 40}" y="16" style="font-size:11px;fill:${C.dec}"><tspan font-style="italic">p</tspan><tspan dy="3" style="font-size:0.75em">g</tspan></text><text x="${W - 14}" y="16" text-anchor="end" style="font-size:11px;font-weight:700;fill:${C.k}"><tspan font-style="italic">D</tspan>*(<tspan font-style="italic">x</tspan>)</text>`;
+      // lower panel: JS against mu for the current sd
+      const t2 = 226, b2 = 314, Yj = v => b2 - v / LN2 * (b2 - t2);
+      s += `<line x1="30" x2="${W - 12}" y1="${b2}" y2="${b2}" stroke="${C.ink2}"/><line x1="30" x2="${W - 12}" y1="${Yj(LN2)}" y2="${Yj(LN2)}" stroke="${C.line}" stroke-dasharray="3 3"/>`;
+      s += `<text x="${W - 14}" y="${Yj(LN2) - 4}" text-anchor="end" style="font-size:10px;fill:${C.mut}">ln 2</text><text x="36" y="${t2 - 10}" style="font-size:11px;fill:${C.q}">JS against μ (σ = ${fmt(sd, 2)})</text>`;
+      let d = ""; for (let i = 0; i <= 90; i++) { const m = x0 + (x1 - x0) * i / 90; d += (i ? "L" : "M") + X(m).toFixed(1) + "," + Yj(JS(m, sd)).toFixed(1); }
+      const js = JS(mu, sd);
+      s += `<path d="${d}" fill="none" stroke="${C.q}" stroke-width="2"/><circle cx="${X(mu)}" cy="${Yj(js)}" r="5" fill="${C.q}"/>`;
+      [0, 4, 8, 12, 16].forEach(t => s += `<text x="${X(t)}" y="${b2 + 14}" text-anchor="middle" style="font-size:10px;fill:${C.ink2}">${t}</text>`);
+      s += `<text x="${W - 14}" y="${b2 + 26}" text-anchor="end" style="font-size:10px;fill:${C.mut}">μ</text>`;
+      el.querySelector(".viz").innerHTML = svg(W, H, s);
+      const e = 0.01, slope = (JS(mu + e, sd) - JS(mu - e, sd)) / (2 * e);
+      el.querySelector(".readout").innerHTML = `generator: <i>N</i>(${fmt(mu, 2)}, ${fmt(sd, 2)}²)<br><br>JS = <b>${fmt(js, 4)}</b><br><i>C</i>(<i>G</i>) = −ln 4 + 2·JS = <b>${fmt(-Math.log(4) + 2 * js, 4)}</b><br>slope of JS in μ: <b>${fmt(slope, 4)}</b><br><br><span style="color:var(--muted)">orange: the best detective.<br>½ where the two densities match,<br>1 on data only, 0 on fakes only.<br>Far from the data the JS curve<br>is flat: no signal for <i>G</i>.</span>`;
+    }
+    MU.oninput = SD.oninput = render;
+    el.querySelector(".rs").onclick = () => { MU.value = 7.5; SD.value = 0.5; render(); };
+    render();
+  };
 })();
