@@ -168,4 +168,52 @@
     el.querySelectorAll("button[data-p]").forEach(b => b.onclick = () => { const [a, c] = b.dataset.p.split(","); mu.value = a; sd.value = c; render(); });
     mu.oninput = sd.oninput = render; render();
   };
+  /* §137 a tiny duel: G = mu + 0.5 z, D = sigmoid(w0 + w1 t + w2 t^2), t = (x - 4) / 2 */
+  FIG.duel = el => {
+    el.innerHTML = `<div class="ctrl"><button type="button" class="td">Train D</button><button type="button" class="gs">G step</button><button type="button" class="both">5 rounds</button><button type="button" class="rs">reset</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const sg = a => 1 / (1 + Math.exp(-a));
+    const bm = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    const real = Array.from({ length: 400 }, () => (Math.random() < .5 ? 2 : 6) + 0.5 * bm());
+    const Z = Array.from({ length: 400 }, bm);
+    let mu, w, log;
+    const Dx = x => { const t = (x - 4) / 2; return sg(w[0] + w[1] * t + w[2] * t * t); };
+    function reset() { mu = 7.5; w = [0, -1, 0]; log = "start: G centered at 7.5, D untrained"; }
+    function trainD() {
+      const fakes = Z.map(z => mu + 0.5 * z);
+      for (let it = 0; it < 300; it++) {
+        const g = [0, 0, 0];
+        const acc = (x, y) => { const t = (x - 4) / 2, e = Dx(x) - y; g[0] += e; g[1] += e * t; g[2] += e * t * t; };
+        real.forEach(x => acc(x, 1)); fakes.forEach(x => acc(x, 0));
+        const n = real.length + fakes.length; for (let k = 0; k < 3; k++) w[k] -= 1.5 * g[k] / n;
+      }
+      log = "D retrained on the current real and fake samples";
+    }
+    function gStep() {           // move mu in the direction that raises the average log D(fake)
+      let gr = 0; Z.forEach(z => { const x = mu + 0.5 * z, t = (x - 4) / 2, d = Dx(x); gr += (1 - d) * (w[1] + 2 * w[2] * t) / 2; });
+      gr /= Z.length; const step = Math.max(-0.3, Math.min(0.3, 0.5 * gr)); mu += step;
+      log = `G moved μ by ${fmt(step, 3)} (uphill on D)`;
+    }
+    function render() {
+      const W = 420, H = 230, base = 180, X = x => 20 + (x + 1) / 11 * (W - 40), Y = v => base - v * 150;
+      let s = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/><line x1="15" x2="${W - 15}" y1="${base}" y2="${base}" stroke="${C.ink2}"/>`;
+      s += `<line x1="15" x2="${W - 15}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="${C.line}" stroke-dasharray="3 3"/><text x="${W - 18}" y="${Y(.5) - 4}" text-anchor="end" style="font-size:10px;fill:${C.mut}">D = 0.5</text>`;
+      const bins = 44, bw = 11 / bins, h = new Array(bins).fill(0);
+      Z.forEach(z => { const j = Math.floor((mu + 0.5 * z + 1) / bw); if (j >= 0 && j < bins) h[j]++; });
+      h.forEach((c, i) => { const v = c / (Z.length * bw) * 0.55; s += `<rect x="${X(-1 + i * bw)}" y="${Y(v)}" width="${(W - 40) / bins - .8}" height="${base - Y(v)}" fill="${C.dec}" opacity=".45"/>`; });
+      real.slice(0, 120).forEach(x => s += `<circle cx="${X(x)}" cy="${base + 8 + Math.random() * 10}" r="1.6" fill="${C.ink}" opacity=".6"/>`);
+      let d = ""; for (let i = 0; i <= 300; i++) { const x = -1 + 11 * i / 300; d += (i ? "L" : "M") + X(x).toFixed(1) + "," + Y(Dx(x)).toFixed(1); }
+      s += `<path d="${d}" fill="none" stroke="${C.k}" stroke-width="2.4"/>`;
+      [0, 2, 4, 6, 8, 10].forEach(t => s += `<text x="${X(t)}" y="${base + 34}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${t}</text>`);
+      s += `<text x="20" y="18" style="font-size:11px;fill:${C.k}">D(x)</text><text x="${W - 18}" y="18" text-anchor="end" style="font-size:11px;fill:${C.dec}">fakes G(z), μ = ${fmt(mu, 2)}</text>`;
+      el.querySelector(".viz").innerHTML = svg(W, H, s);
+      const dr = real.reduce((a, x) => a + Dx(x), 0) / real.length, df = Z.reduce((a, z) => a + Dx(mu + 0.5 * z), 0) / Z.length;
+      el.querySelector(".readout").innerHTML = `<b>${log}</b><br><br>G: μ = <b>${fmt(mu, 3)}</b><br>average D(real) = <b>${fmt(dr, 3)}</b><br>average D(fake) = <b>${fmt(df, 3)}</b><br><span style="color:var(--muted)">D wants these far apart;<br>G wants D(fake) up.</span>`;
+    }
+    el.querySelector(".td").onclick = () => { trainD(); render(); };
+    el.querySelector(".gs").onclick = () => { gStep(); render(); };
+    el.querySelector(".both").onclick = () => { for (let i = 0; i < 5; i++) { trainD(); gStep(); } log = "5 rounds of (train D, G step)"; render(); };
+    el.querySelector(".rs").onclick = () => { reset(); render(); };
+    reset(); render();
+  };
 })();
