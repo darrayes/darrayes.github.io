@@ -143,4 +143,29 @@
     el.querySelectorAll("button[data-g]").forEach(b => b.onclick = () => { g = b.dataset.g; render(); });
     mu.oninput = sd.oninput = kk.oninput = render; render();
   };
+  /* §136 likelihood as a score */
+  FIG.ll = el => {
+    const xs = [1.5, 2, 2.5, 5.5, 6, 6.5];
+    el.innerHTML = `<div class="ctrl"><label>μ <input type="range" class="mu" min="0" max="8" step="0.05" value="6"><output></output></label><label>σ <input type="range" class="sd" min="0.3" max="4" step="0.01" value="0.5"><output></output></label></div>
+      <div class="ctrl"><span>load</span><button type="button" data-p="6,0.5">A</button><button type="button" data-p="4,0.5">B</button><button type="button" data-p="4,2.0412">C (best)</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const mu = el.querySelector(".mu"), sd = el.querySelector(".sd");
+    const npdf = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+    function render() {
+      const m = +mu.value, s = +sd.value; mu.nextElementSibling.textContent = fmt(m, 2); sd.nextElementSibling.textContent = fmt(s, 2);
+      const W = 380, H = 220, base = 185, X = x => 20 + (x + 0.5) / 9 * (W - 40), ymax = Math.max(0.5, npdf(m, m, s) * 1.05), Y = v => base - v / ymax * 160;
+      let g = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/><line x1="15" x2="${W - 15}" y1="${base}" y2="${base}" stroke="${C.ink2}"/>`;
+      let d = ""; for (let i = 0; i <= 300; i++) { const x = -0.5 + 9 * i / 300; d += (i ? "L" : "M") + X(x).toFixed(1) + "," + Y(npdf(x, m, s)).toFixed(1); }
+      g += `<path d="${d}" fill="none" stroke="${C.q}" stroke-width="2"/>`;
+      let tot = 0, rows = "";
+      xs.forEach(x => { const p = npdf(x, m, s), lp = Math.log(p); tot += lp;
+        g += `<line x1="${X(x)}" x2="${X(x)}" y1="${base}" y2="${Y(p)}" stroke="${C.k}" stroke-width="2"/><circle cx="${X(x)}" cy="${base}" r="4" fill="${C.k}"/>`;
+        rows += `x = ${x}: p = ${fmt(p, 4)}, ln p = ${fmt(lp, 2)}<br>`; });
+      [0, 2, 4, 6, 8].forEach(t => g += `<text x="${X(t)}" y="${base + 16}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${t}</text>`);
+      el.querySelector(".viz").innerHTML = svg(W, H, g);
+      el.querySelector(".readout").innerHTML = `<b>p_g = 𝒩(${fmt(m, 2)}, ${fmt(s, 2)}²)</b><br>${rows}<b>LL = ${fmt(tot / xs.length, 4)}</b><br><span style="color:var(--muted)">best bell: μ = 4, σ = 2.0412, LL = −2.1325</span>`;
+    }
+    el.querySelectorAll("button[data-p]").forEach(b => b.onclick = () => { const [a, c] = b.dataset.p.split(","); mu.value = a; sd.value = c; render(); });
+    mu.oninput = sd.oninput = render; render();
+  };
 })();
