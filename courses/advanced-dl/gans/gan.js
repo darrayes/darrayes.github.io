@@ -21,7 +21,7 @@
         s += `<rect x="${x - 3}" y="${base - pdata[k] * sc}" width="${bw + 6}" height="${pdata[k] * sc}" fill="none" stroke="${C.ink}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
         s += pix(k, x + 7, base + 10, 18) + `<text x="${x + bw / 2}" y="${base + 48}" text-anchor="middle" style="font-size:11px;fill:${C.ink2}">${n ? fmt(f, 2) : "–"}</text>`;
       }
-      s += `<text x="${W - 10}" y="18" text-anchor="end" style="font-size:11px;fill:${C.ink2}">dashed = p_data · bars = share of samples</text>`;
+      s += `<text x="${W - 10}" y="18" text-anchor="end" style="font-size:11px;fill:${C.ink2}">dashed = <tspan font-style="italic">p</tspan><tspan dy="3" style="font-size:0.75em">data</tspan><tspan dy="-3"> · bars = share of samples</tspan></text>`;
       viz.innerHTML = svg(W, H, s);
       const real = n ? (n - counts[3]) / n : 0, kinds = [0, 1, 2].filter(k => counts[k] > 0).length;
       let strip = recent.map((k, i) => `<svg viewBox="0 0 26 13" width="26" style="margin:1px;display:inline-block;vertical-align:middle">${pix(k, 0, 0, 13)}</svg>`).join("");
@@ -136,7 +136,7 @@
       let pd = ""; for (let i = 0; i <= 200; i++) { const x = xmin + (xmax - xmin) * i / 200; pd += (i ? "L" : "M") + X(x).toFixed(1) + "," + Y(pdata(x)).toFixed(1); }
       b += `<path d="${pd}" fill="none" stroke="${C.ink}" stroke-width="1.8"/>`;
       [0, 2, 4, 6, 8].forEach(t => b += `<text x="${X(t)}" y="${y0 + 15}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${t}</text>`);
-      b += `<text x="${W2 - 10}" y="${H - 2}" text-anchor="end" style="font-size:11px;fill:${C.ink2}">bars: x = G(z) · line: p_data</text>`;
+      b += `<text x="${W2 - 10}" y="${H - 2}" text-anchor="end" style="font-size:11px;fill:${C.ink2}">bars: x = G(z) · line: <tspan font-style="italic">p</tspan><tspan dy="3" style="font-size:0.75em">data</tspan><tspan dy="-3"></tspan></text>`;
       q(".viz2").innerHTML = svg(W2, H, b);
       q(".readout").innerHTML = `<b>${g === "ss" ? "x = μ + σz" : "x = 2 + 0.5z + 2[ReLU(kz+1) − ReLU(kz−1)]"}</b><br>samples: ${Z.length}<br>share in the gap 3–5: <b>${fmt(ingap / Z.length, 3)}</b><br>data's share: <b>0.023</b><br><span style="color:var(--muted)">${g === "ss" ? "A bell stays one bell, whatever μ and σ." : "Steeper ramp → fewer samples in the gap."}</span>`;
     }
@@ -163,7 +163,7 @@
         rows += `x = ${x}: p = ${fmt(p, 4)}, ln p = ${fmt(lp, 2)}<br>`; });
       [0, 2, 4, 6, 8].forEach(t => g += `<text x="${X(t)}" y="${base + 16}" text-anchor="middle" style="font-size:10.5px;fill:${C.ink2}">${t}</text>`);
       el.querySelector(".viz").innerHTML = svg(W, H, g);
-      el.querySelector(".readout").innerHTML = `<b>p_g = 𝒩(${fmt(m, 2)}, ${fmt(s, 2)}²)</b><br>${rows}<b>LL = ${fmt(tot / xs.length, 4)}</b><br><span style="color:var(--muted)">best bell: μ = 4, σ = 2.0412, LL = −2.1325</span>`;
+      el.querySelector(".readout").innerHTML = `<b><i>p</i><sub>g</sub> = 𝒩(${fmt(m, 2)}, ${fmt(s, 2)}²)</b><br>${rows}<b>LL = ${fmt(tot / xs.length, 4)}</b><br><span style="color:var(--muted)">best bell: μ = 4, σ = 2.0412, LL = −2.1325</span>`;
     }
     el.querySelectorAll("button[data-p]").forEach(b => b.onclick = () => { const [a, c] = b.dataset.p.split(","); mu.value = a; sd.value = c; render(); });
     mu.oninput = sd.oninput = render; render();
