@@ -209,14 +209,6 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding-top:18px;font:13
 .rm-then{font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .rm-next{display:block;margin-top:3px;font-weight:600;color:var(--dec)}
 @media (max-width:720px){.rm-body{grid-template-columns:1fr}.rm-out{position:static}.rm-q p{font-size:17px}}
-/* ---------- propositions and proofs ---------- */
-.thm{background:var(--dec-soft);border:1px solid var(--line);border-left:4px solid var(--dec);border-radius:8px;padding:12px 16px;margin:16px 0;overflow-x:auto}
-.thm>b:first-child{color:var(--dec)}
-.proof{border-left:3px solid var(--line);padding:4px 0 4px 16px;margin:14px 0 18px;overflow-x:auto}
-.proof>b:first-child{font-style:italic}
-.proof .katex-display{margin:.7em 0}
-.proof ol.why{margin:4px 0 10px;padding-left:26px;font-size:15px;color:var(--ink2)}
-.proof ol.why li{margin:3px 0}
 
 .call.wb{background:#f3f0fb;border-color:#ddd6fe}.call.wb>b:first-child{color:var(--dec)}
 .call.sup{border-left:4px solid var(--dec)}
@@ -464,40 +456,15 @@ table.t td .katex{font-size:1em}
 <h3>Definition: regret</h3>
 <p>After \(T\) steps, the <b>expected regret</b> of a strategy is</p>
 <div class="eq">$$L_T \;=\; T\,q_*(a^{*}) \;-\; \mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big]$$<div class="where">\(T\,q_*(a^{*})\) is the expected total of an imaginary agent that <b>already knew</b> the best arm and pulled it every time. \(\mathbb{E}[\sum_t R_t]\) is the expected total of our strategy; it is an expectation because both the rewards and (for many strategies) the choices are random. \(L_T\) is the reward lost by not knowing \(q_*\). Lower is better, and \(L_T = 0\) only if the strategy always picks \(a^{*}\).</div></div>
-<p><b>A friendlier form.</b> Let \(N_T(a) = \sum_{t=1}^{T} \mathbb{1}[A_t = a]\) be the number of times arm \(a\) was chosen in the first \(T\) steps. Here \(\mathbb{1}[\cdot]\), the <b>indicator</b>, equals 1 if the condition in brackets holds and 0 otherwise. Exactly one arm is chosen at each step, so \(\sum_a N_T(a) = T\).</p>
-<div class="thm"><b>Proposition (regret decomposition).</b> For any strategy on a stationary \(k\)-armed bandit and any horizon \(T\),
-$$L_T \;=\; \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\Delta(a).$$
-In words: regret is the expected number of pulls of each arm, times what each of those pulls costs.</div>
-<p><b>Facts used.</b> Three standard properties of expectation, for random variables \(X, Y\) and an event \(E\):</p>
-<ul>
-<li><b>(F1) Linearity:</b> \(\mathbb{E}[X + Y] = \mathbb{E}[X] + \mathbb{E}[Y]\), and \(\mathbb{E}[cX] = c\,\mathbb{E}[X]\) for a constant \(c\). This holds even when \(X\) and \(Y\) depend on each other.</li>
-<li><b>(F2) Total expectation:</b> if \(Y\) takes one of finitely many values \(y\), then \(\mathbb{E}[X] = \sum_y P(Y = y)\,\mathbb{E}[X \mid Y = y]\). Split by the value of \(Y\), average within each case, then weight the cases.</li>
-<li><b>(F3) Indicators:</b> \(\mathbb{E}\big[\mathbb{1}[E]\big] = 1 \cdot P(E) + 0 \cdot (1 - P(E)) = P(E)\).</li>
-</ul>
-<div class="proof"><b>Proof.</b> First we compute the expected total reward of the strategy. Each equals sign is labelled with the reason it holds:
-$$\begin{aligned}
-\mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big] &\overset{(a)}{=} \sum_{t=1}^{T} \mathbb{E}[R_t]\\
-&\overset{(b)}{=} \sum_{t=1}^{T} \sum_{a} P(A_t = a)\,\mathbb{E}[R_t \mid A_t = a]\\
-&\overset{(c)}{=} \sum_{t=1}^{T} \sum_{a} P(A_t = a)\,q_*(a)\\
-&\overset{(d)}{=} \sum_{a} q_*(a) \sum_{t=1}^{T} P(A_t = a)\\
-&\overset{(e)}{=} \sum_{a} q_*(a)\,\mathbb{E}\big[N_T(a)\big].
-\end{aligned}$$
-<ol type="a" class="why">
-<li>Linearity (F1): the expectation of a sum is the sum of the expectations.</li>
-<li>Total expectation (F2), splitting by which arm was chosen, \(Y = A_t\).</li>
-<li>Stationarity. The strategy may choose \(A_t\) using everything seen before step \(t\), but once \(A_t = a\), the reward \(R_t\) is drawn from arm \(a\)'s own fixed distribution, which does not depend on that history. So \(\mathbb{E}[R_t \mid A_t = a] = q_*(a)\), by the definition of \(q_*(a)\).</li>
-<li>Both sums are finite, so their order can be swapped and the constant \(q_*(a)\) moved out.</li>
-<li>By (F1) and (F3), \(\mathbb{E}[N_T(a)] = \mathbb{E}\big[\sum_t \mathbb{1}[A_t = a]\big] = \sum_t P(A_t = a)\).</li>
+<p><b>A friendlier form.</b> Let \(N_T(a)\) be the number of times arm \(a\) was chosen in the first \(T\) steps, so \(\sum_a N_T(a) = T\). Then</p>
+<div class="eq">$$L_T \;=\; \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\Delta(a)$$<div class="where">Regret is the expected number of pulls of each arm, times what each of those pulls costs.</div></div>
+<p><b>Where this comes from (4 steps).</b></p>
+<ol>
+<li>Linearity of expectation (<a href="../mdp-bellman/#bg-exp">Byte B2</a>): \(\mathbb{E}[\sum_t R_t] = \sum_t \mathbb{E}[R_t]\).</li>
+<li>Condition on which arm was chosen (law of total expectation, <a href="../mdp-bellman/#bg-exp">Byte B2</a>): \(\mathbb{E}[R_t] = \sum_a P(A_t = a)\,q_*(a)\). This works even when the choice depends on past rewards, because an arm's reward distribution never changes (the bandit is stationary, <a href="#b19">Byte 19</a>).</li>
+<li>Swap the sums. \(\sum_t P(A_t = a)\) is the expected number of times \(a\) is chosen, \(\mathbb{E}[N_T(a)]\). (Write \(N_T(a) = \sum_t \mathbb{1}[A_t = a]\), where \(\mathbb{1}[\cdot]\) is 1 if the condition holds and 0 otherwise; the expectation of an indicator is the probability of its condition.) So \(\mathbb{E}[\sum_t R_t] = \sum_a \mathbb{E}[N_T(a)]\,q_*(a)\).</li>
+<li>Since \(\sum_a N_T(a) = T\), we can write \(T\,q_*(a^{*}) = \sum_a \mathbb{E}[N_T(a)]\,q_*(a^{*})\). Subtract step 3 from this to get \(\sum_a \mathbb{E}[N_T(a)]\,\big(q_*(a^{*}) - q_*(a)\big)\). ∎</li>
 </ol>
-<p>Next, taking expectations of \(\sum_a N_T(a) = T\) with (F1) gives \(\sum_a \mathbb{E}[N_T(a)] = T\). Multiplying both sides by the constant \(q_*(a^{*})\):
-$$T\,q_*(a^{*}) = \sum_{a} \mathbb{E}\big[N_T(a)\big]\,q_*(a^{*}).$$</p>
-<p>Finally, substitute both results into the definition of regret:
-$$\begin{aligned}
-L_T &= T\,q_*(a^{*}) - \mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big]\\
-&= \sum_{a} \mathbb{E}\big[N_T(a)\big]\,q_*(a^{*}) - \sum_{a} \mathbb{E}\big[N_T(a)\big]\,q_*(a)\\
-&= \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\big(q_*(a^{*}) - q_*(a)\big) = \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\Delta(a). \qquad \blacksquare
-\end{aligned}$$</p></div>
-<div class="call note"><b>Where the assumptions entered</b>Only one step used something special about bandits: stationarity, to replace \(\mathbb{E}[R_t \mid A_t = a]\) by \(q_*(a)\). Everything else is algebra with expectations that holds for any strategy, including ones whose choices depend on past rewards. If an arm's payoffs drifted over time, the decomposition would need time-dependent values \(q_t(a)\).</div>
 
 <h3>Intuition</h3>
 <p>Regret is like a bill. Each pull of arm \(a\) adds \(\Delta(a)\) to it. Pulling the best arm is free, pulling Hill costs 0.5, pulling Highway costs only 0.1. A good strategy keeps the bill small by <b>quickly</b> cutting down pulls of high-gap arms. It can afford to take longer to tell apart arms that are nearly as good (Highway vs. Market).</p>
