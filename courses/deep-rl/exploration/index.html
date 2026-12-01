@@ -603,22 +603,10 @@ L_T &= T\,q_*(a^{*}) - \mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big]\\
 <div class="eq">$$\bar{x}_n = \frac{1}{n}\sum_{i=1}^{n} x_i$$<div class="where">\(n\) is how many samples we have seen so far, and \(x_i\) is the \(i\)-th sample. \(\bar{x}_n\) has the same units as the samples (reward per pull). If the samples come from one fixed distribution with mean \(\mu\), then \(\bar{x}_n\) is an <b>estimate</b> of \(\mu\). It gets more reliable as \(n\) grows; how fast is the subject of Byte B5. Here we only compute it.</div></div>
 
 <h3>The incremental form</h3>
-<p>Computing \(\bar{x}_n\) from the definition means storing all \(n\) samples and summing them again at every step. The following result removes that need.</p>
-<div class="thm"><b>Proposition (incremental mean).</b> For every \(n \ge 1\), and whatever starting value \(\bar{x}_0\) is used,
-$$\bar{x}_n = \bar{x}_{n-1} + \frac{1}{n}\,\big(x_n - \bar{x}_{n-1}\big).$$</div>
-<div class="proof"><b>Proof.</b> <i>Case \(n = 1\).</i> The right-hand side is \(\bar{x}_0 + 1 \cdot (x_1 - \bar{x}_0) = x_1\), which is \(\bar{x}_1\) by definition, whatever \(\bar{x}_0\) is.
-<p><i>Case \(n \ge 2\).</i>
-$$\begin{aligned}
-\bar{x}_n &\overset{(a)}{=} \frac{1}{n}\Big(x_n + \sum_{i=1}^{n-1} x_i\Big)\\
-&\overset{(b)}{=} \frac{1}{n}\Big(x_n + (n-1)\,\bar{x}_{n-1}\Big)\\
-&\overset{(c)}{=} \bar{x}_{n-1} + \frac{1}{n}\big(x_n - \bar{x}_{n-1}\big). \qquad \blacksquare
-\end{aligned}$$</p>
-<ol type="a" class="why">
-<li>Definition of \(\bar{x}_n\), with the newest sample written separately.</li>
-<li>Definition of \(\bar{x}_{n-1}\), multiplied by \(n - 1\): \(\sum_{i=1}^{n-1} x_i = (n-1)\,\bar{x}_{n-1}\).</li>
-<li>Expand: \(\frac{n-1}{n}\bar{x}_{n-1} = \bar{x}_{n-1} - \frac{1}{n}\bar{x}_{n-1}\), then group the two terms with \(\frac{1}{n}\).</li>
-</ol></div>
-<div class="eq">$$\boxed{\;\bar{x}_n = \bar{x}_{n-1} + \frac{1}{n}\,\big(x_n - \bar{x}_{n-1}\big)\;}$$<div class="where">\(\bar{x}_{n-1}\) is the old estimate, before seeing \(x_n\). \(x_n - \bar{x}_{n-1}\) is the <b>error</b>: how far the new sample is from what we expected. \(\frac{1}{n}\) is the <b>step size</b>: what fraction of the error to correct. Only two numbers need storing: \(\bar{x}_{n-1}\) and \(n\).</div></div>
+<p>Computing \(\bar{x}_n\) from the definition means storing all \(n\) samples and summing them again at every step. Instead, write the newest sample separately:</p>
+<div class="eq">$$\bar{x}_n = \frac{1}{n}\Big(x_n + \sum_{i=1}^{n-1} x_i\Big) = \frac{1}{n}\Big(x_n + (n-1)\,\bar{x}_{n-1}\Big) = \bar{x}_{n-1} + \frac{1}{n}\big(x_n - \bar{x}_{n-1}\big)$$<div class="where">The middle step uses \(\sum_{i=1}^{n-1} x_i = (n-1)\,\bar{x}_{n-1}\), which is the definition read backwards. The last step expands \(\frac{1}{n}(n-1)\bar{x}_{n-1} = \bar{x}_{n-1} - \frac{1}{n}\bar{x}_{n-1}\).</div></div>
+<p>So:</p>
+<div class="eq">$$\boxed{\;\bar{x}_n = \bar{x}_{n-1} + \frac{1}{n}\,\big(x_n - \bar{x}_{n-1}\big)\;}$$<div class="where">\(\bar{x}_{n-1}\) is the old estimate, before seeing \(x_n\). \(x_n - \bar{x}_{n-1}\) is the <b>error</b>: how far the new sample is from what we expected. \(\frac{1}{n}\) is the <b>step size</b>: what fraction of the error to correct. \(\bar{x}_0\) can be anything: at \(n = 1\) the step size is 1, so \(\bar{x}_1 = x_1\) whatever the starting value.</div></div>
 <p><b>The general pattern.</b> Read the equation as</p>
 <div class="eq">$$\text{new estimate} = \text{old estimate} + \text{step size} \times \big(\text{target} - \text{old estimate}\big)$$</div>
 <p>The <b>target</b> is the new sample. This one line is the template for almost every learning update in the rest of the course; only the target and the step size change.</p>
@@ -710,24 +698,7 @@ $$\begin{aligned}
 
 <h3>When the payoffs drift: a constant step size</h3>
 <p>The \(\frac{1}{N}\) step gives every past reward equal weight (Byte B4). If a route changes over time (roadworks, a new season), old rewards describe a route that no longer exists. A common fix is a <b>constant step size</b> \(\alpha \in (0, 1]\):</p>
-<div class="eq">$$Q_{n+1} = Q_n + \alpha\,\big(R_n - Q_n\big)$$<div class="where">Here \(Q_n\) and \(R_n\) count one arm's own updates: \(R_n\) is the arm's \(n\)-th reward and \(Q_{n+1}\) the estimate after it. With \(\alpha = \frac{1}{n}\) this is Byte B4's sample average; with a fixed \(\alpha\) it is something else, made precise below.</div></div>
-<div class="thm"><b>Proposition (exponential recency weighting).</b> For a constant \(\alpha \in (0, 1]\) and every \(n \ge 0\),
-$$\begin{gathered} Q_{n+1} = (1-\alpha)^{n} Q_1 + \sum_{i=1}^{n} \alpha (1-\alpha)^{n-i} R_i, \\ \text{where the weights add up to one: } (1-\alpha)^{n} + \sum_{i=1}^{n} \alpha (1-\alpha)^{n-i} = 1. \end{gathered}$$
-So \(Q_{n+1}\) is a weighted average of \(Q_1\) and the rewards, in which the newest reward has weight \(\alpha\), the one before \(\alpha(1-\alpha)\), and so on, shrinking geometrically. This is called an <b>exponential recency-weighted average</b>.</div>
-<div class="proof"><b>Proof.</b> <i>Formula, by induction on \(n\).</i> For \(n = 0\) the sum is empty and the formula reads \(Q_1 = Q_1\). Suppose it holds for some \(n\). Then
-$$\begin{aligned}
-Q_{n+2} &\overset{(a)}{=} (1-\alpha)\,Q_{n+1} + \alpha R_{n+1}\\
-&\overset{(b)}{=} (1-\alpha)^{n+1} Q_1 + \sum_{i=1}^{n} \alpha (1-\alpha)^{n+1-i} R_i + \alpha R_{n+1}\\
-&\overset{(c)}{=} (1-\alpha)^{n+1} Q_1 + \sum_{i=1}^{n+1} \alpha (1-\alpha)^{(n+1)-i} R_i,
-\end{aligned}$$
-which is the formula for \(n + 1\).
-<ol type="a" class="why">
-<li>The update rule, rearranged: \(Q + \alpha(R - Q) = (1-\alpha)Q + \alpha R\).</li>
-<li>The induction hypothesis, multiplied through by \((1 - \alpha)\).</li>
-<li>\(\alpha R_{n+1}\) is the \(i = n+1\) term of the sum, since \((1-\alpha)^0 = 1\).</li>
-</ol>
-<p><i>Weights.</i> Substituting \(j = n - i\) and using the geometric sum \(\sum_{j=0}^{n-1} r^j = \frac{1 - r^n}{1 - r}\) with \(r = 1 - \alpha\):
-$$(1-\alpha)^n + \alpha \sum_{j=0}^{n-1} (1-\alpha)^j = (1-\alpha)^n + \alpha \cdot \frac{1 - (1-\alpha)^n}{\alpha} = 1. \qquad \blacksquare$$</p></div>
+<div class="eq">$$Q_{n+1} = Q_n + \alpha\,\big(R_n - Q_n\big) = (1-\alpha)^{n} Q_1 + \sum_{i=1}^{n} \alpha (1-\alpha)^{n-i} R_i$$<div class="where">Here \(Q_n\) and \(R_n\) count one arm's own updates. Unrolling the update \(n\) times gives the right-hand side: the newest reward has weight \(\alpha\), the one before \(\alpha(1-\alpha)\), and so on, shrinking geometrically. This is called an <b>exponential recency-weighted average</b>. The weights plus the leftover \((1-\alpha)^n\) on \(Q_1\) sum to 1.</div></div>
 <figure class="fig"><div class="row"><svg style="width:340px;max-width:100%" viewBox="0 0 340 226" role="img" aria-label="Constant step α = 0.2: weights after 5 updates"><text x="8" y="16" class="sm b">Constant step α = 0.2: weights after 5 updates</text><text x="94" y="45" text-anchor="end" class="sm">x₅ (newest)</text><rect x="104" y="32" width="58.0" height="18" rx="3" fill="#eb6834" data-tip="x₅ (newest): 0.2000"/><text x="169.0" y="45" class="sm b">0.2000</text><text x="94" y="75" text-anchor="end" class="sm">x₄</text><rect x="104" y="62" width="46.4" height="18" rx="3" fill="#eb6834" data-tip="x₄: 0.1600"/><text x="157.4" y="75" class="sm b">0.1600</text><text x="94" y="105" text-anchor="end" class="sm">x₃</text><rect x="104" y="92" width="37.1" height="18" rx="3" fill="#eb6834" data-tip="x₃: 0.1280"/><text x="148.1" y="105" class="sm b">0.1280</text><text x="94" y="135" text-anchor="end" class="sm">x₂</text><rect x="104" y="122" width="29.7" height="18" rx="3" fill="#eb6834" data-tip="x₂: 0.1024"/><text x="140.7" y="135" class="sm b">0.1024</text><text x="94" y="165" text-anchor="end" class="sm">x₁ (oldest)</text><rect x="104" y="152" width="23.8" height="18" rx="3" fill="#eb6834" data-tip="x₁ (oldest): 0.0819"/><text x="134.8" y="165" class="sm b">0.0819</text><text x="94" y="195" text-anchor="end" class="sm">Q₁ (start)</text><rect x="104" y="182" width="95.0" height="18" rx="3" fill="#85837d" data-tip="Q₁ (start): 0.3277"/><text x="206.0" y="195" class="sm b">0.3277</text><line x1="104.0" x2="104.0" y1="28" y2="208" class="grid"/><text x="104.0" y="220" text-anchor="middle" class="xs">0</text><line x1="162.0" x2="162.0" y1="28" y2="208" class="grid"/><text x="162.0" y="220" text-anchor="middle" class="xs">0.2</text><line x1="220.0" x2="220.0" y1="28" y2="208" class="grid"/><text x="220.0" y="220" text-anchor="middle" class="xs">0.4</text></svg><svg style="width:330px;max-width:100%" viewBox="0 0 330 196" role="img" aria-label="Step size 1/n: every sample weighs 1/5"><text x="8" y="16" class="sm b">Step size 1/n: every sample weighs 1/5</text><text x="40" y="45" text-anchor="end" class="sm">x₅</text><rect x="50" y="32" width="80.0" height="18" rx="3" fill="#2a78d6" data-tip="x₅: 0.2000"/><text x="137.0" y="45" class="sm b">0.2000</text><text x="40" y="75" text-anchor="end" class="sm">x₄</text><rect x="50" y="62" width="80.0" height="18" rx="3" fill="#2a78d6" data-tip="x₄: 0.2000"/><text x="137.0" y="75" class="sm b">0.2000</text><text x="40" y="105" text-anchor="end" class="sm">x₃</text><rect x="50" y="92" width="80.0" height="18" rx="3" fill="#2a78d6" data-tip="x₃: 0.2000"/><text x="137.0" y="105" class="sm b">0.2000</text><text x="40" y="135" text-anchor="end" class="sm">x₂</text><rect x="50" y="122" width="80.0" height="18" rx="3" fill="#2a78d6" data-tip="x₂: 0.2000"/><text x="137.0" y="135" class="sm b">0.2000</text><text x="40" y="165" text-anchor="end" class="sm">x₁</text><rect x="50" y="152" width="80.0" height="18" rx="3" fill="#2a78d6" data-tip="x₁: 0.2000"/><text x="137.0" y="165" class="sm b">0.2000</text><line x1="50.0" x2="50.0" y1="28" y2="178" class="grid"/><text x="50.0" y="190" text-anchor="middle" class="xs">0</text><line x1="130.0" x2="130.0" y1="28" y2="178" class="grid"/><text x="130.0" y="190" text-anchor="middle" class="xs">0.2</text><line x1="210.0" x2="210.0" y1="28" y2="178" class="grid"/><text x="210.0" y="190" text-anchor="middle" class="xs">0.4</text></svg></div><figcaption><b>Who counts?</b> After 5 updates with \(\alpha = 0.2\) the newest reward weighs 0.2000 and the oldest only 0.0819; 0.3277 is still left on the starting guess \(Q_1\). With step size \(\frac{1}{n}\) all five weigh 0.2000.</figcaption></figure>
 <div class="call warn"><b>Scope</b>Our drone bandit is stationary, so the rest of this lecture uses the \(\frac{1}{N}\) step. Constant \(\alpha\) returns in Lecture 4 (Byte 34) for Monte Carlo, and it is the usual choice in TD learning and deep RL.</div>
 <div class="call shape"><b>Shape &amp; units check</b>The notebook is two \(k\)-vectors: \(Q_t \in \mathbb{R}^{k}\) in reward units and \(N_{t-1} \in \{0, 1, 2, \ldots\}^{k}\) with \(\sum_a N_{t-1}(a) = t - 1\). One step updates one entry of each.</div>
@@ -746,10 +717,8 @@ $$(1-\alpha)^n + \alpha \sum_{j=0}^{n-1} (1-\alpha)^j = (1-\alpha)^n + \alpha \c
 <h3>Definition</h3>
 <div class="eq">$$P(A_t = a) = \frac{1}{k} \quad \text{for every arm } a \text{ and every step } t$$<div class="where">Each step picks one of the \(k\) arms uniformly at random, independently of all past rewards. It is pure exploration.</div></div>
 <h3>Regret</h3>
-<div class="thm"><b>Corollary (regret of the random strategy).</b> On any stationary \(k\)-armed bandit, the random strategy has
-$$L_T = T \cdot \bar{\Delta}, \qquad \text{where } \bar{\Delta} = \frac{1}{k}\sum_a \Delta(a) \text{ is the average gap.}$$</div>
-<div class="proof"><b>Proof.</b> By Byte 20's decomposition, \(L_T = \sum_a \mathbb{E}[N_T(a)]\,\Delta(a)\). The expected count of an arm is the sum over steps of the probability of choosing it (an indicator's expectation is its probability), and here that probability is \(\frac{1}{k}\) at every step: \(\mathbb{E}[N_T(a)] = \sum_{t=1}^{T} \frac{1}{k} = \frac{T}{k}\). Therefore \(L_T = \frac{T}{k}\sum_a \Delta(a) = T\bar{\Delta}\). \(\blacksquare\)</div>
-<p>For the drone, \(\bar{\Delta} = (0.20 + 0 + 0.50 + 0.10)/4 = 0.20\), so \(L_{100} = 20\) and \(L_{1000} = 200\) exactly. The simulation gives \(L_{1000} = 200.00 \pm 0.13\), which agrees.</p>
+<p>By Byte 20, \(L_T = \sum_a \mathbb{E}[N_T(a)]\,\Delta(a)\), and here \(\mathbb{E}[N_T(a)] = T/k\) for every arm, so</p>
+<div class="eq">$$L_T = \frac{T}{k}\sum_a \Delta(a) = T \cdot \bar{\Delta}$$<div class="where">\(\bar{\Delta}\) is the average gap over all arms. For the drone, \(\bar{\Delta} = (0.20 + 0 + 0.50 + 0.10)/4 = 0.20\), so \(L_{100} = 20\) and \(L_{1000} = 200\) exactly. The simulation gives \(L_{1000} = 200.00 \pm 0.13\), which agrees.</div></div>
 <h3>Intuition</h3>
 <p>The random drone learns a lot. After 1000 mornings each route has about 250 deliveries, so its notebook is very accurate (Byte B5 will say how accurate). But it never uses that knowledge, so it keeps paying the average gap every morning.</p>
 <div class="call key"><b>Key idea</b>Learning the values and earning reward are different goals. Random is excellent at the first and poor at the second: its regret is linear, with the largest possible slope for a strategy that treats arms equally.</div>
@@ -763,15 +732,13 @@ $$L_T = T \cdot \bar{\Delta}, \qquad \text{where } \bar{\Delta} = \frac{1}{k}\su
 <h3>Definition</h3>
 <div class="eq">$$A_t = \arg\max_{a}\, Q_t(a)$$<div class="where">Choose the arm with the highest current estimate (Byte 21). If several arms tie for the maximum, pick one of them uniformly at random. No step is ever spent deliberately on an arm that looks worse.</div></div>
 <h3>Worked example: the lock-in trap (exact)</h3>
-<p>Start every estimate at \(Q_1 = 0\). Write \(p_a^{+} = P(R &gt; 0 \mid a)\) for the chance that one pull of arm \(a\) pays something.</p>
-<div class="thm"><b>Proposition (greedy lock-in).</b> Suppose all rewards are \(\ge 0\), every estimate starts at \(Q_1 = 0\), ties are broken uniformly at random, and \(s = \frac{1}{k}\sum_b p_b^{+} &gt; 0\). Then, with probability 1, greedy eventually chooses one arm at every step forever, and
-$$P(\text{greedy locks on arm } a) = \frac{p_a^{+}}{\sum_b p_b^{+}}.$$</div>
-<div class="proof"><b>Proof.</b> <i>Before any positive reward.</i> Every reward so far is 0, so every estimate is still 0: an untried arm keeps \(Q_1 = 0\), and an average of zeros is 0. All \(k\) arms tie, so greedy picks each with probability \(\frac{1}{k}\), independently of the past. The step produces the first positive reward on arm \(a\) with probability \(\frac{1}{k}\,p_a^{+}\), and on some arm with probability \(s\).
-<p><i>After the first positive reward, say on arm \(a\).</i> Now \(Q(a) &gt; 0\), and every other estimate is 0. Greedy chooses \(a\) (the unique maximum). Its new rewards are \(\ge 0\), so its average keeps at least one positive term among non-negative ones and stays \(&gt; 0\). The other arms are never chosen, so they stay at 0. By induction on the steps, greedy chooses \(a\) forever: it is locked in.</p>
-<p><i>Probabilities.</i> The chance of still being unlocked after \(t\) steps is \((1 - s)^t\), which tends to 0, so lock-in happens with probability 1. Locking on \(a\) at step \(t\) needs \(t - 1\) unlocked steps and then a positive reward on \(a\), so
-$$P(\text{lock on } a) = \sum_{t=1}^{\infty} (1 - s)^{t-1}\,\frac{p_a^{+}}{k} = \frac{p_a^{+}/k}{s} = \frac{p_a^{+}}{\sum_b p_b^{+}},$$
-using the geometric series \(\sum_{j \ge 0} r^j = \frac{1}{1 - r}\) for \(0 \le r &lt; 1\). \(\blacksquare\)</p></div>
-<p>For the drone, \(p^{+} = 0.8, 0.9, 0.8, 0.55\) for River, Market, Hill, Highway (sum \(3.05\)):</p>
+<p>Start every estimate at \(Q_1 = 0\). All rewards are \(\ge 0\), so:</p>
+<ol>
+<li>While every arm still has \(Q = 0\), all four tie, so greedy picks uniformly at random.</li>
+<li>A failed delivery (reward 0) leaves that arm at \(Q = 0\), still tied, so nothing changes.</li>
+<li>The first delivery that pays anything (0.5 or 2) lifts its arm above 0. From then on that arm's average can never return to 0 (it already contains a positive reward), and every other arm is stuck at 0 and is never tried again. Greedy is <b>locked in forever</b>.</li>
+</ol>
+<p>So greedy ends up on route \(a\) with probability proportional to "picked, and paid something": \(\frac{1}{4} \times P(R &gt; 0 \mid a)\). With \(P(R &gt; 0) = 0.8, 0.9, 0.8, 0.55\) for River, Market, Hill, Highway (sum \(3.05\)):</p>
 <figure class="fig"><svg style="width:680px;max-width:100%" viewBox="0 0 680 166" role="img" aria-label="Greedy (Q₁ = 0): where it locks in forever"><text x="8" y="16" class="sm b">Greedy (Q₁ = 0): where it locks in forever</text><text x="100" y="45" text-anchor="end" class="sm">River</text><rect x="110" y="32" width="295.1" height="18" rx="3" fill="#52514e" data-tip="River: 26.2%"/><text x="412.1" y="45" class="sm b">26.2%  (pays > 0 w.p. 0.8)</text><text x="100" y="75" text-anchor="end" class="sm b">Market</text><rect x="110" y="62" width="332.0" height="18" rx="3" fill="#2a78d6" data-tip="Market: 29.5%"/><text x="449.0" y="75" class="sm b">29.5%  (pays > 0 w.p. 0.9)</text><text x="100" y="105" text-anchor="end" class="sm">Hill</text><rect x="110" y="92" width="295.1" height="18" rx="3" fill="#eb6834" data-tip="Hill: 26.2%"/><text x="412.1" y="105" class="sm b">26.2%  (pays > 0 w.p. 0.8)</text><text x="100" y="135" text-anchor="end" class="sm">Highway</text><rect x="110" y="122" width="202.9" height="18" rx="3" fill="#b77d00" data-tip="Highway: 18.0%"/><text x="319.9" y="135" class="sm b">18.0%  (pays > 0 w.p. 0.55)</text><line x1="110.0" x2="110.0" y1="28" y2="148" class="grid"/><text x="110.0" y="160" text-anchor="middle" class="xs">0</text><line x1="222.5" x2="222.5" y1="28" y2="148" class="grid"/><text x="222.5" y="160" text-anchor="middle" class="xs">0.1</text><line x1="335.0" x2="335.0" y1="28" y2="148" class="grid"/><text x="335.0" y="160" text-anchor="middle" class="xs">0.2</text><line x1="447.5" x2="447.5" y1="28" y2="148" class="grid"/><text x="447.5" y="160" text-anchor="middle" class="xs">0.3</text><line x1="560.0" x2="560.0" y1="28" y2="148" class="grid"/><text x="560.0" y="160" text-anchor="middle" class="xs">0.4</text></svg><figcaption><b>Greedy is a lottery.</b> It locks onto the first route that pays anything, so it picks the best route only 29.5% of the time and the worst one 26.2% of the time.</figcaption></figure>
 <p>Once locked, greedy pays that route's gap every morning, so the long-run regret per morning is</p>
 <div class="eq">$$\sum_a P(\text{lock on } a)\,\Delta(a) = \frac{0.8(0.20) + 0.9(0) + 0.8(0.50) + 0.55(0.10)}{3.05} = 0.2016$$</div>
@@ -816,10 +783,7 @@ using the geometric series \(\sum_{j \ge 0} r^j = \frac{1}{1 - r}\) for \(0 \le 
 <h3>Definition</h3>
 <div class="eq">$$\pi_t(a) = P(A_t = a) = \frac{e^{Q_t(a)/\tau}}{\sum_{b=1}^{k} e^{Q_t(b)/\tau}}$$<div class="where">\(e^{x}\) is the exponential function, which is always positive and grows with \(x\), so a higher estimate always means a higher probability. Dividing by the sum makes the probabilities add up to 1. \(\tau &gt; 0\) (read "tau") is the <b>temperature</b>, in reward units: it sets how strongly differences in \(Q\) matter. As \(\tau \to 0\) the largest \(Q\) takes all the probability (greedy); as \(\tau \to \infty\) every \(e^{Q/\tau} \to 1\) and the choice becomes uniform (random). The name comes from the Boltzmann distribution in physics, where \(\tau\) is a real temperature.</div></div>
 <h3>Worked example</h3>
-<div class="thm"><b>Lemma (shift invariance).</b> Subtracting the same number \(m\) from every estimate does not change the softmax probabilities:
-$$\frac{e^{(Q(a) - m)/\tau}}{\sum_b e^{(Q(b) - m)/\tau}} = \frac{e^{Q(a)/\tau}}{\sum_b e^{Q(b)/\tau}}.$$</div>
-<div class="proof"><b>Proof.</b> Since \(e^{x - y} = e^{x}e^{-y}\), every term top and bottom equals the original term times the same positive number \(e^{-m/\tau}\): the numerator is \(e^{Q(a)/\tau}e^{-m/\tau}\) and the denominator is \(e^{-m/\tau}\sum_b e^{Q(b)/\tau}\). The common factor cancels. \(\blacksquare\)</div>
-<p>On a computer, choosing \(m = \max_b Q(b)\) keeps every exponent \(\le 0\), so no \(e^{x}\) can overflow. Take \(Q_9 = (1.25, 1.50, 0, 1.00)\), \(\tau = 0.5\) and \(m = 1.5\):</p>
+<p>Take \(Q_9 = (1.25, 1.50, 0, 1.00)\) and \(\tau = 0.5\). Subtract the largest estimate first (this changes nothing, since the factor \(e^{-1.5/\tau}\) cancels top and bottom, and it avoids overflowing numbers on a computer):</p>
 <ul>
 <li>\(e^{(1.25-1.5)/0.5} = e^{-0.5} = 0.6065\), \(e^{0} = 1\), \(e^{(0-1.5)/0.5} = e^{-3} = 0.0498\), \(e^{(1-1.5)/0.5} = e^{-1} = 0.3679\).</li>
 <li>Sum \(= 2.0242\). Probabilities: River 0.2996, <b>Market 0.4940</b>, Hill 0.0246, Highway 0.1817. ✓ They sum to 1.</li>
@@ -860,21 +824,8 @@ $$\frac{e^{(Q(a) - m)/\tau}}{\sum_b e^{(Q(b) - m)/\tau}} = \frac{e^{Q(a)/\tau}}{
 <h3>Variance in one paragraph</h3>
 <p>The <b>variance</b> of a random number \(X\) with mean \(\mu\) is \(\operatorname{Var}(X) = \mathbb{E}[(X - \mu)^2] = \mathbb{E}[X^2] - \mu^2\), the average squared distance from the mean. Its square root, the <b>standard deviation</b> \(\sigma\), is in the same units as \(X\) and measures a typical distance from the mean. Two rules (stated, not proved here): for a constant \(c\), \(\operatorname{Var}(cX) = c^2 \operatorname{Var}(X)\); and for <b>independent</b> \(X\) and \(Y\), \(\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)\).</p>
 <h3>The result</h3>
-<div class="thm"><b>Proposition (mean and spread of an average).</b> Let \(x_1, \ldots, x_n\) be independent samples, each with mean \(\mu\) and variance \(\sigma^2\). Then
-$$\mathbb{E}[\bar{x}_n] = \mu \qquad \text{and} \qquad \operatorname{Var}(\bar{x}_n) = \frac{\sigma^2}{n}, \quad \text{so the spread of } \bar{x}_n \text{ is } \frac{\sigma}{\sqrt{n}}.$$</div>
-<div class="proof"><b>Proof.</b> <i>Mean.</i> By linearity of expectation, \(\mathbb{E}[\bar{x}_n] = \frac{1}{n}\sum_i \mathbb{E}[x_i] = \frac{1}{n} \cdot n\mu = \mu\).
-<p><i>Variance.</i>
-$$\begin{aligned}
-\operatorname{Var}(\bar{x}_n) &\overset{(a)}{=} \frac{1}{n^2}\operatorname{Var}\Big(\sum_{i=1}^{n} x_i\Big)\\
-&\overset{(b)}{=} \frac{1}{n^2}\sum_{i=1}^{n}\operatorname{Var}(x_i) \overset{(c)}{=} \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n}.
-\end{aligned}$$</p>
-<ol type="a" class="why">
-<li>\(\operatorname{Var}(cX) = c^2\operatorname{Var}(X)\) with \(c = \frac{1}{n}\). This follows from the definition: \(\mathbb{E}[(cX - c\mu)^2] = c^2\,\mathbb{E}[(X - \mu)^2]\).</li>
-<li>For independent random numbers, the variance of a sum is the sum of the variances (the rule stated above; it relies on independence).</li>
-<li>Each \(x_i\) has variance \(\sigma^2\), and there are \(n\) of them.</li>
-</ol>
-<p>Taking square roots gives the spread \(\sigma/\sqrt{n}\). \(\blacksquare\)</p></div>
-<p>So the average is centred on the right answer, and its typical error falls like \(1/\sqrt{n}\): <b>to halve the error you need four times as many samples.</b></p>
+<p>Let \(x_1, \ldots, x_n\) be independent samples, each with variance \(\sigma^2\). Then</p>
+<div class="eq">$$\operatorname{Var}(\bar{x}_n) = \operatorname{Var}\Big(\frac{1}{n}\sum_i x_i\Big) = \frac{1}{n^2}\sum_i \operatorname{Var}(x_i) = \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n}, \qquad \text{so the spread of } \bar{x}_n \text{ is } \frac{\sigma}{\sqrt{n}}$$<div class="where">The first step pulls out the constant \(\frac{1}{n}\) (it becomes \(\frac{1}{n^2}\)); the second uses independence; the rest is arithmetic. The average is unbiased (its mean is \(\mu\)) and its typical error falls like \(1/\sqrt{n}\): <b>to halve the error you need four times as many samples.</b></div></div>
 <h3>Worked example: Market</h3>
 <p>Market pays 2, 0.5, 0 with probabilities 0.5, 0.4, 0.1, so \(\mathbb{E}[R^2] = 0.5(4) + 0.4(0.25) + 0.1(0) = 2.10\) and \(\sigma^2 = 2.10 - 1.2^2 = 0.66\), \(\sigma = 0.8124\).</p>
 <div class="tw"><table class="t">
