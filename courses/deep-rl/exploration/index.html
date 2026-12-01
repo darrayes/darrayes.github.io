@@ -220,7 +220,7 @@ table.t td .katex{font-size:1em}
 <body>
 <button id="menu" onclick="document.body.classList.toggle('menu-open')">☰ Contents</button>
 <div id="progress"><div></div></div>
-<nav id="toc"><a class="crumb" href="../" style="font-size:12px;margin:0 0 10px;color:var(--muted)">← Deep Reinforcement Learning</a><a class="crumb" href="../dynamic-programming/" style="font-size:12.5px;margin:0 0 12px;background:var(--soft);color:var(--ink);font-weight:600">← Previous: Dynamic Programming</a><div class="brand">Exploration vs. Exploitation</div><div class="sub">Lecture 3 · Part 3 (Bytes 19–27)</div><input id="tocq" type="search" placeholder="Filter topics…"><div id="toclist"></div></nav>
+<nav id="toc"><a class="crumb" href="../" style="font-size:12px;margin:0 0 10px;color:var(--muted)">← Deep Reinforcement Learning</a><a class="crumb" href="../dynamic-programming/" style="font-size:12.5px;margin:0 0 12px;background:var(--soft);color:var(--ink);font-weight:600">← Previous: Dynamic Programming</a><div class="brand">Exploration vs. Exploitation</div><div class="sub">Lecture 3 · Part 3 (Bytes 19–28)</div><input id="tocq" type="search" placeholder="Filter topics…"><div id="toclist"></div></nav>
 <div class="tip" id="tip"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52514e"/></marker>
@@ -237,7 +237,7 @@ table.t td .katex{font-size:1em}
 
 <section class="byte extra" id="plan">
 <h2><span class="num">·</span><span class="tt">Lecture plan: where we are going</span></h2>
-<div class="rm"><div class="rm-q"><span>The big question</span><p>When the agent does not know what its actions pay, how should it balance trying things out against using what already works?</p></div><div class="rm-body"><ol class="rm-road"><li class="rm-start"><span class="rm-node"></span><div><b>You start with</b><p>From Lectures 1–2: actions, rewards, values and greedy choices. New here: the payoffs are unknown.</p></div></li><li class="rm-stop" style="--c:var(--q)"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="5" y="6" width="17" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="10" width="11" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M22 18h4v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="26" cy="7" r="2.4" fill="currentColor"/></svg></span><a href="#b19" data-tip="You come away with: the k-armed bandit and regret, the cost of not knowing"><span class="rm-ix">Stop 1</span> <b>The bandit and regret</b> <small>Bytes 19–20</small><p>What is the simplest learn-by-trying problem, and how do we score a strategy?</p><em>→ the k-armed bandit and regret, the cost of not knowing</em></a></li><li class="rm-stop" style="--c:#1baf7a"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="7" y="4" width="18" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10h10M11 15h10M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><a href="#bg-mean" data-tip="You come away with: the incremental mean and Q&lt;sub&gt;t&lt;/sub&gt;(a)"><span class="rm-ix">Stop 2</span> <b>Estimating values</b> <small>Bytes B4, 21</small><p>How does the agent keep a running estimate of each option?</p><em>→ the incremental mean and Q<sub>t</sub>(a)</em></a></li><li class="rm-stop" style="--c:#eb6834"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="2" fill="currentColor"/><circle cx="21" cy="21" r="2" fill="currentColor"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></span><a href="#b22" data-tip="You come away with: random, greedy and ε-greedy, and why greedy gets stuck"><span class="rm-ix">Stop 3</span> <b>Simple strategies</b> <small>Bytes 22–24</small><p>Never explore, always explore, or a bit of both?</p><em>→ random, greedy and ε-greedy, and why greedy gets stuck</em></a></li><li class="rm-stop" style="--c:var(--dec)"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 12l-2.5 5.5L12 20l2.5-5.5z" fill="currentColor"/></svg></span><a href="#b25" data-tip="You come away with: softmax, σ/√n and UCB"><span class="rm-ix">Stop 4</span> <b>Smarter exploration</b> <small>Bytes 25, B5, 26</small><p>Can we explore where it matters: options that look good, or that we know little about?</p><em>→ softmax, σ/√n and UCB</em></a></li><li class="rm-stop" style="--c:#b77d00"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M5 5v22h22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 23l6-9 5 4 7-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span><a href="#b27" data-tip="You come away with: a comparison, the Bandit Lab and a hand trace"><span class="rm-ix">Stop 5</span> <b>Head to head</b> <small>Byte 27, W.1–W.6</small><p>Which strategy works best on the drone, and why?</p><em>→ a comparison, the Bandit Lab and a hand trace</em></a></li><li class="rm-goal"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M8 28V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M8 5h16l-4 5 4 5H8" fill="currentColor" fill-opacity=".85"/></svg></span><div><b>Destination</b><p>Choose and tune an exploration strategy and explain its regret.</p></div></li></ol><aside class="rm-out"><b>By the end you can</b><ul><li>Define regret and compute it from choice counts</li><li>Update action-value estimates incrementally</li><li>Apply random, greedy, ε-greedy, softmax and UCB by hand</li><li>Compare strategies and explain the trade-offs</li></ul><div class="rm-then">Then</div><span class="rm-next">Lecture 4: Monte Carlo methods use these ideas in full MDPs</span></aside></div></div>
+<div class="rm"><div class="rm-q"><span>The big question</span><p>When the agent does not know what its actions pay, how should it balance trying things out against using what already works?</p></div><div class="rm-body"><ol class="rm-road"><li class="rm-start"><span class="rm-node"></span><div><b>You start with</b><p>From Lectures 1–2: actions, rewards, values and greedy choices. New here: the payoffs are unknown.</p></div></li><li class="rm-stop" style="--c:var(--q)"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="5" y="6" width="17" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="10" width="11" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M22 18h4v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="26" cy="7" r="2.4" fill="currentColor"/></svg></span><a href="#b19" data-tip="You come away with: the k-armed bandit and regret, the cost of not knowing"><span class="rm-ix">Stop 1</span> <b>The bandit and regret</b> <small>Bytes 19–20</small><p>What is the simplest learn-by-trying problem, and how do we score a strategy?</p><em>→ the k-armed bandit and regret, the cost of not knowing</em></a></li><li class="rm-stop" style="--c:#1baf7a"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="7" y="4" width="18" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10h10M11 15h10M11 20h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><a href="#bg-mean" data-tip="You come away with: the incremental mean and Q&lt;sub&gt;t&lt;/sub&gt;(a)"><span class="rm-ix">Stop 2</span> <b>Estimating values</b> <small>Bytes B4, 21</small><p>How does the agent keep a running estimate of each option?</p><em>→ the incremental mean and Q<sub>t</sub>(a)</em></a></li><li class="rm-stop" style="--c:#eb6834"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="2" fill="currentColor"/><circle cx="21" cy="21" r="2" fill="currentColor"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></span><a href="#b22" data-tip="You come away with: random, greedy and ε-greedy, and why greedy gets stuck"><span class="rm-ix">Stop 3</span> <b>Simple strategies</b> <small>Bytes 22–24</small><p>Never explore, always explore, or a bit of both?</p><em>→ random, greedy and ε-greedy, and why greedy gets stuck</em></a></li><li class="rm-stop" style="--c:var(--dec)"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 12l-2.5 5.5L12 20l2.5-5.5z" fill="currentColor"/></svg></span><a href="#b25" data-tip="You come away with: softmax, σ/√n and UCB"><span class="rm-ix">Stop 4</span> <b>Smarter exploration</b> <small>Bytes 25, B5, 26</small><p>Can we explore where it matters: options that look good, or that we know little about?</p><em>→ softmax, σ/√n and UCB</em></a></li><li class="rm-stop" style="--c:#b77d00"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M5 5v22h22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 23l6-9 5 4 7-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span><a href="#b27" data-tip="You come away with: a comparison and the Bandit Lab"><span class="rm-ix">Stop 5</span> <b>Head to head</b> <small>Byte 27</small><p>Which strategy works best on the drone, and why?</p><em>→ a comparison and the Bandit Lab</em></a></li><li class="rm-stop" style="--c:#d6457a"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="8" cy="16" r="3" fill="currentColor"/><path d="M11 16h4M15 16l9-7M15 16l9 7M15 16h10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="25" cy="9" r="2" fill="currentColor"/><circle cx="26" cy="16" r="2" fill="currentColor"/><circle cx="25" cy="23" r="2" fill="currentColor"/></svg></span><a href="#b28" data-tip="You come away with: state-by-state exploration policies, their cost on the drone MDP, and a hand trace"><span class="rm-ix">Stop 6</span> <b>Beyond bandits</b> <small>Byte 28, W.1–W.6</small><p>How do the same strategies work when the agent moves between states?</p><em>→ state-by-state exploration policies, their cost on the drone MDP, and a hand trace</em></a></li><li class="rm-goal"><span class="rm-node"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M8 28V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M8 5h16l-4 5 4 5H8" fill="currentColor" fill-opacity=".85"/></svg></span><div><b>Destination</b><p>Choose and tune an exploration strategy and explain its regret.</p></div></li></ol><aside class="rm-out"><b>By the end you can</b><ul><li>Define regret and compute it from choice counts</li><li>Update action-value estimates incrementally</li><li>Apply random, greedy, ε-greedy, softmax and UCB by hand</li><li>Compare strategies and explain the trade-offs</li><li>Use the same strategies state by state in an MDP</li></ul><div class="rm-then">Then</div><span class="rm-next">Lecture 4: Monte Carlo methods use these ideas in full MDPs</span></aside></div></div>
 </section>
 
 <style>
@@ -266,6 +266,8 @@ table.t td .katex{font-size:1em}
 #rg-curve,#md-plot,#lab-plot{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
 #lab-plot{display:block;width:100%;max-width:640px;margin:8px auto 0}
 .wt td.mono{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.mx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mx-c{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;flex-direction:column;gap:2px}.mx-c b{font-size:14px}.mx-c em{font-style:normal;font-weight:700;color:#eb6834;font-size:15px}
+@media (max-width:560px){.mx-grid{grid-template-columns:1fr}}
 .md-eq{margin:10px 0 6px;padding:8px 12px;background:var(--soft);border-radius:8px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);overflow-x:auto}
 #md-plot{display:block;width:100%;max-width:640px;margin:8px auto 0}
 .bd-regret{display:none;margin-top:10px;font-size:14.5px;color:var(--ink2)}
@@ -313,6 +315,7 @@ table.t td .katex{font-size:1em}
 <tr><td>\(\tau,\ \pi_t(a)\)</td><td>softmax temperature; probability of choosing \(a\) at step \(t\)</td><td><a href="#b25">Byte 25</a></td></tr>
 <tr><td>\(\sigma^2,\ \sigma\)</td><td>variance and standard deviation of one reward</td><td><a href="#bg-sqrt">Byte B5</a></td></tr>
 <tr><td>\(c\)</td><td>UCB exploration constant (reward units)</td><td><a href="#b26">Byte 26</a></td></tr>
+<tr><td>\(Q(s,a),\ N(s,a),\ N(s)\)</td><td>the notebook in an MDP: estimate and count per state–action pair; visits to state \(s\)</td><td><a href="#b28">Byte 28</a></td></tr>
 </table></div>
 <p>Reserved: lower-case \(q_*(a)\), with no state, is the bandit's true value. It never replaces \(Q^{*}(s,a)\) from <a href="../mdp-bellman/#b9">Lecture 1, Byte 9</a>.</p>
 </section>
@@ -917,6 +920,108 @@ table.t td .katex{font-size:1em}
 <div class="call shape"><b>Shape &amp; units check</b>Every \(L_T\) in this byte is in reward units, summed over \(T\) mornings; dividing by \(T\) gives the average reward lost per morning (for example \(37.4 / 1000 \approx 0.037\) for UCB).</div>
 </section>
 
+<div class="part" id="part3d" data-short="Beyond bandits">
+<div class="pn">Part 3 · Byte 28</div><h1>From bandits to MDPs</h1>
+</div>
+
+<section class="byte" id="b28">
+<h2><span class="num">28</span><span class="tt">From bandits to MDPs: exploration with states</span></h2>
+
+<h3>Motivation</h3>
+<p>Bytes 22–27 taught exploration in a setting with a single state. A real agent, like the delivery drone, moves between states (its battery level), and the right action depends on the state it is in. This byte shows that every strategy carries over almost unchanged, and what becomes harder.</p>
+
+<h3>The translation</h3>
+<p>In an MDP the agent's notebook becomes a table with one estimate per state–action pair: \(Q(s,a)\), together with a count \(N(s,a)\) of how often action \(a\) was taken in state \(s\). Each strategy is applied <b>separately in whatever state the agent is in</b>, using only that state's row of the table.</p>
+<div class="tw"><table class="t">
+<tr><th>Strategy</th><th>Bandit (Bytes 22–26)</th><th>MDP, in the current state \(s\)</th></tr>
+<tr><td>Random</td><td>\(P(a) = 1/k\)</td><td>\(P(a \mid s) = 1/|\mathcal{A}|\)</td></tr>
+<tr><td>Greedy</td><td>\(\arg\max_a Q_t(a)\)</td><td>\(\arg\max_a Q(s,a)\)</td></tr>
+<tr><td>ε-greedy</td><td>greedy w.p. \(1-\varepsilon\), else random</td><td>the same, among state \(s\)'s actions</td></tr>
+<tr><td>Softmax</td><td>\(e^{Q_t(a)/\tau} / \sum_b e^{Q_t(b)/\tau}\)</td><td>\(e^{Q(s,a)/\tau} / \sum_b e^{Q(s,b)/\tau}\)</td></tr>
+<tr><td>UCB</td><td>\(Q_t(a) + c\sqrt{\ln t / N_{t-1}(a)}\)</td><td>\(Q(s,a) + c\sqrt{\ln N(s) / N(s,a)}\), where \(N(s)\) counts visits to \(s\)</td></tr>
+</table></div>
+<ul>
+<li><b>Greedy here is the familiar rule "in each state, take the action with the highest \(Q(s,a)\)".</b> When \(Q\) is exact (because the dynamics are known), this gives the best policy. When \(Q\) is learned from experience it can be wrong, so pure greedy has the same lock-in risk as on the bandit (Byte 23).</li>
+<li><b>Each strategy is a stochastic policy \(\pi(a \mid s)\):</b> a rule that gives each action a probability in each state. Exploring simply means following a policy in which every action keeps some probability.</li>
+</ul>
+
+<h3>Worked example: the drone's exploring policies</h3>
+<p>The drone has three battery states (High, Low, Critical) and two actions (Deliver, Recharge). \(Q^{*}(s,a)\) is the expected discounted return from taking action \(a\) in state \(s\) and acting optimally afterwards, with each later reward weighted down by \(\gamma = 0.8\) per step. These values were computed exactly from the drone's known dynamics (<a href="../dynamic-programming/">Lecture 2</a>). Suppose the drone's estimates were already this good:</p>
+<div class="tw"><table class="t">
+<tr><th>State</th><th class="c">\(Q^{*}(s, \text{Deliver})\)</th><th class="c">\(Q^{*}(s, \text{Recharge})\)</th><th>greedy action</th></tr>
+<tr><td>High</td><td class="c">30.00</td><td class="c">24.00</td><td>Deliver</td></tr><tr><td>Low</td><td class="c">21.65</td><td class="c">21.67</td><td>Recharge (by 0.013)</td></tr><tr><td>Critical</td><td class="c">9.93</td><td class="c">18.67</td><td>Recharge</td></tr>
+</table></div>
+<p><b>ε-greedy with \(\varepsilon = 0.1\)</b> and \(|\mathcal{A}| = 2\) actions: the greedy action gets \(0.9 + 0.1/2 = 0.95\) and the other action 0.05, in every state.</p>
+<p><b>Softmax.</b> A useful \(\tau\) must match the reward scale (Byte 25's hedge): these \(Q\) values are around 10–30, not 0–2 like the routes.</p>
+<div class="tw"><table class="t">
+<tr><th>\(\tau\)</th><th class="c">P(Deliver | High)</th><th class="c">P(Deliver | Low)</th><th class="c">P(Deliver | Critical)</th></tr>
+<tr><td>1</td><td class="c">0.9975</td><td class="c">0.4967</td><td class="c">0.0002</td></tr>
+<tr><td>5</td><td class="c">0.7685</td><td class="c">0.4993</td><td class="c">0.1485</td></tr>
+</table></div>
+<p>At \(\tau = 1\), softmax explores almost only in Low, where the two actions are nearly equally good, and almost never tries Deliver in Critical, which costs 8.73.</p>
+<figure class="fig"><svg viewBox="0 0 680 250" role="img" aria-label="Exploration probabilities in each drone state"><rect x="10" y="6" width="214" height="214" rx="12" fill="#fff" stroke="#e4e2dc" stroke-width="1.5"/><rect x="24" y="18" width="34" height="18" rx="3" fill="none" stroke="#52514e" stroke-width="1.6"/><rect x="58" y="23" width="3" height="8" fill="#52514e"/><rect x="27" y="21" width="8" height="12" rx="1" fill="#1baf7a"/><rect x="37" y="21" width="8" height="12" rx="1" fill="#1baf7a"/><rect x="47" y="21" width="8" height="12" rx="1" fill="#1baf7a"/><text x="70" y="32" class="b">High</text><text x="24" y="54" class="sm b">Deliver</text><text x="210" y="54" text-anchor="end" class="sm b" style="fill:#2a78d6">Q* = 30.00 ★</text><text x="24" y="76" class="sm">Recharge</text><text x="210" y="76" text-anchor="end" class="sm" style="fill:#52514e">Q* = 24.00</text><text x="24" y="112" class="xs">ε-greedy, ε = 0.1: P(Deliver), P(Recharge)</text><rect x="24" y="118" width="176.7" height="20" fill="#2a78d6" data-tip="High, ε-greedy, ε = 0.1: P(Deliver) = 0.9500"/><rect x="200.7" y="118" width="9.3" height="20" fill="#1baf7a" data-tip="High, ε-greedy, ε = 0.1: P(Recharge) = 0.0500"/><text x="28" y="132" class="xs b" style="fill:#fff">0.95</text><text x="206" y="132" text-anchor="end" class="xs b" style="fill:#fff">0.05</text><text x="24" y="164" class="xs">softmax, τ = 1: P(Deliver), P(Recharge)</text><rect x="24" y="170" width="185.5" height="20" fill="#2a78d6" data-tip="High, softmax, τ = 1: P(Deliver) = 0.9975"/><rect x="209.5" y="170" width="0.5" height="20" fill="#1baf7a" data-tip="High, softmax, τ = 1: P(Recharge) = 0.0025"/><text x="28" y="184" class="xs b" style="fill:#fff">1.00</text><text x="206" y="184" text-anchor="end" class="xs b" style="fill:#fff">0.00</text><rect x="237" y="6" width="214" height="214" rx="12" fill="#fff" stroke="#e4e2dc" stroke-width="1.5"/><rect x="251" y="18" width="34" height="18" rx="3" fill="none" stroke="#52514e" stroke-width="1.6"/><rect x="285" y="23" width="3" height="8" fill="#52514e"/><rect x="254" y="21" width="8" height="12" rx="1" fill="#b77d00"/><rect x="264" y="21" width="8" height="12" rx="1" fill="#b77d00"/><text x="297" y="32" class="b">Low</text><text x="251" y="54" class="sm">Deliver</text><text x="437" y="54" text-anchor="end" class="sm" style="fill:#52514e">Q* = 21.65</text><text x="251" y="76" class="sm b">Recharge</text><text x="437" y="76" text-anchor="end" class="sm b" style="fill:#2a78d6">Q* = 21.67 ★</text><text x="251" y="112" class="xs">ε-greedy, ε = 0.1: P(Deliver), P(Recharge)</text><rect x="251" y="118" width="9.3" height="20" fill="#2a78d6" data-tip="Low, ε-greedy, ε = 0.1: P(Deliver) = 0.0500"/><rect x="260.3" y="118" width="176.7" height="20" fill="#1baf7a" data-tip="Low, ε-greedy, ε = 0.1: P(Recharge) = 0.9500"/><text x="255" y="132" class="xs b" style="fill:#fff">0.05</text><text x="433" y="132" text-anchor="end" class="xs b" style="fill:#fff">0.95</text><text x="251" y="164" class="xs">softmax, τ = 1: P(Deliver), P(Recharge)</text><rect x="251" y="170" width="92.4" height="20" fill="#2a78d6" data-tip="Low, softmax, τ = 1: P(Deliver) = 0.4967"/><rect x="343.4" y="170" width="93.6" height="20" fill="#1baf7a" data-tip="Low, softmax, τ = 1: P(Recharge) = 0.5033"/><text x="255" y="184" class="xs b" style="fill:#fff">0.50</text><text x="433" y="184" text-anchor="end" class="xs b" style="fill:#fff">0.50</text><rect x="464" y="6" width="214" height="214" rx="12" fill="#fff" stroke="#e4e2dc" stroke-width="1.5"/><rect x="478" y="18" width="34" height="18" rx="3" fill="none" stroke="#52514e" stroke-width="1.6"/><rect x="512" y="23" width="3" height="8" fill="#52514e"/><rect x="481" y="21" width="8" height="12" rx="1" fill="#eb6834"/><text x="524" y="32" class="b">Critical</text><text x="478" y="54" class="sm">Deliver</text><text x="664" y="54" text-anchor="end" class="sm" style="fill:#52514e">Q* = 9.93</text><text x="478" y="76" class="sm b">Recharge</text><text x="664" y="76" text-anchor="end" class="sm b" style="fill:#2a78d6">Q* = 18.67 ★</text><text x="478" y="112" class="xs">ε-greedy, ε = 0.1: P(Deliver), P(Recharge)</text><rect x="478" y="118" width="9.3" height="20" fill="#2a78d6" data-tip="Critical, ε-greedy, ε = 0.1: P(Deliver) = 0.0500"/><rect x="487.3" y="118" width="176.7" height="20" fill="#1baf7a" data-tip="Critical, ε-greedy, ε = 0.1: P(Recharge) = 0.9500"/><text x="482" y="132" class="xs b" style="fill:#fff">0.05</text><text x="660" y="132" text-anchor="end" class="xs b" style="fill:#fff">0.95</text><text x="478" y="164" class="xs">softmax, τ = 1: P(Deliver), P(Recharge)</text><rect x="478" y="170" width="0.0" height="20" fill="#2a78d6" data-tip="Critical, softmax, τ = 1: P(Deliver) = 0.0002"/><rect x="478.0" y="170" width="186.0" height="20" fill="#1baf7a" data-tip="Critical, softmax, τ = 1: P(Recharge) = 0.9998"/><text x="482" y="184" class="xs b" style="fill:#fff">0.00</text><text x="660" y="184" text-anchor="end" class="xs b" style="fill:#fff">1.00</text><rect x="12" y="232" width="11" height="11" fill="#2a78d6"/><text x="28" y="242" class="xs">Deliver</text><rect x="84" y="232" width="11" height="11" fill="#1baf7a"/><text x="100" y="242" class="xs">Recharge</text><text x="668" y="242" text-anchor="end" class="xs">★ = greedy action; bar segments too thin to label: hover them</text></svg><figcaption><b>Same rule, applied state by state.</b> ε-greedy spreads the same 0.05 of exploration over every state, including Critical, where exploring is expensive. Softmax explores where the two actions are close (Low) and hardly at all where one action is clearly worse. Hover a bar for its exact probability.</figcaption></figure>
+
+<h3>What exploring costs</h3>
+<p>Because each strategy is a policy, we can compute exactly how much return it earns. In each state \(s\), its value \(V^{\pi}(s)\) satisfies "value = expected reward now + 0.8 × expected value of the next state", one linear equation per state. Solving the three equations together gives \(V^{\pi}\). The cost of exploring is \(V^{*} - V^{\pi}\): the return lost compared with always acting optimally, the MDP counterpart of regret.</p>
+<div class="tw"><table class="t">
+<tr><th>Policy</th><th class="c">\(V^{\pi}\) (High, Low, Critical)</th><th class="c">cost \(V^{*} - V^{\pi}\)</th></tr>
+<tr><td>Greedy on Q* (the optimal policy)</td><td class="c">30.00, 21.67, 18.67</td><td class="c">0.00, 0.00, 0.00</td></tr><tr><td>ε-greedy, ε = 0.1</td><td class="c">29.02, 20.92, 17.53</td><td class="c">0.98, 0.75, 1.14</td></tr><tr><td>ε-greedy, ε = 0.2</td><td class="c">27.99, 20.12, 16.32</td><td class="c">2.01, 1.55, 2.34</td></tr><tr><td>Softmax, τ = 1</td><td class="c">29.95, 21.62, 18.63</td><td class="c">0.05, 0.04, 0.04</td></tr><tr><td>Random</td><td class="c">17.67, 11.56, 3.91</td><td class="c">12.33, 10.10, 14.76</td></tr>
+</table></div>
+<ul>
+<li>Check: the first row gives \(V^{*} = (30, 21.67, 18.67)\), the best possible return from each state. ✓</li>
+<li><b>What it shows:</b> softmax at \(\tau = 1\) costs about 25 times less than ε-greedy here, because it explores where the actions are close, while ε-greedy spends 5% of its choices on Deliver in Critical, the worst move available.</li>
+<li><b>Caveat:</b> this costing assumes the estimates are already exact. While learning, the estimates are wrong, and that is exactly why exploration is needed.</li>
+</ul>
+
+<div class="bd" id="mdp-demo">
+<h4>Try it: the price of exploring, state by state</h4>
+<p>Pick a strategy and drag its setting. The page solves the three value equations for that policy and shows what it costs in each state.</p>
+<div class="rg-ctl"><span class="rg-seg" id="mx-s"><button type="button" data-s="eps">ε-greedy</button><button type="button" data-s="soft">Softmax</button></span>
+<label class="rg-lab" for="mx-p" id="mx-pl">ε = 0.10</label><input type="range" id="mx-p" min="0" max="1" step="0.01" value="0.1"></div>
+<div class="mx-grid" id="mx-out"></div>
+</div>
+<script>
+(function(){
+  const Q=[[30.000000000000018, 24.000000000000014], [21.65333333333335, 21.666666666666686], [9.933333333333346, 18.666666666666686]], VS=[30.000000000000018, 21.666666666666693, 18.666666666666682], R=[[10, 6, -5], [0, -1, -2]], P=[[[0.4, 0.6, 0], [0, 0.3, 0.7], [0, 0, 1]], [[1, 0, 0], [0.8, 0.2, 0], [0.5, 0.5, 0]]], G=0.8, NM=["High","Low","Critical"];
+  const $=id=>document.getElementById(id); let S="eps";
+  function pol(x){return Q.map(q=>{ if(S==="eps"){const g=q[0]>q[1]?0:1,p=[x/2,x/2];p[g]+=1-x;return p;}
+    const t=Math.pow(10,x), m=Math.max(...q), w=q.map(v=>Math.exp((v-m)/t)), z=w[0]+w[1]; return [w[0]/z,w[1]/z];});}
+  function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}return M.map((r,i)=>r[n]/r[i]);}
+  function draw(){
+    const x=+$("mx-p").value, pi=pol(x);
+    [...$("mx-s").children].forEach(b=>b.classList.toggle("on",b.dataset.s===S));
+    $("mx-pl").textContent=S==="eps"?`ε = ${x.toFixed(2)}`:`τ = ${Math.pow(10,x).toFixed(2)}`;
+    const r=[0,1,2].map(s=>pi[s][0]*R[0][s]+pi[s][1]*R[1][s]);
+    const A=[0,1,2].map(i=>[0,1,2].map(j=>(i===j?1:0)-G*(pi[i][0]*P[0][i][j]+pi[i][1]*P[1][i][j])));
+    const V=solve(A,r);
+    $("mx-out").innerHTML=NM.map((n,s)=>`<div class="mx-c"><b>${n}</b><span>P(Deliver) ${pi[s][0].toFixed(3)} · P(Recharge) ${pi[s][1].toFixed(3)}</span><span>V<sup>π</sup> = ${V[s].toFixed(2)} (best ${VS[s].toFixed(2)})</span><em>cost ${(VS[s]-V[s]).toFixed(2)}</em></div>`).join("");
+  }
+  $("mx-s").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; S=b.dataset.s; const sl=$("mx-p");
+    if(S==="eps"){sl.min=0;sl.max=1;sl.step=0.01;sl.value=0.1;} else {sl.min=-1;sl.max=1.5;sl.step=0.01;sl.value=0;} draw();});
+  $("mx-p").addEventListener("input",draw); draw();
+})();
+</script>
+
+<h3>UCB in one state</h3>
+<p>Suppose that after \(N(\text{Low}) = 25\) visits to Low, the drone's estimates are \(Q(\text{Low}, \text{Deliver}) = 21.4\) from 20 tries and \(Q(\text{Low}, \text{Recharge}) = 20.9\) from 5 tries (teaching values). The bonuses are \(\sqrt{\ln 25 / 20} = 0.401\) and \(\sqrt{\ln 25 / 5} = 0.802\).</p>
+<ul>
+<li>With \(c = 1\): scores 21.80 and 21.70, so UCB chooses <b>Deliver</b>.</li>
+<li>With \(c = 2\): scores 22.20 and 22.50, so it chooses <b>Recharge</b>, the action it has tried less.</li>
+</ul>
+<p>As on the bandit, a suitable \(c\) depends on the scale of the values.</p>
+
+<h3>What becomes harder with states</h3>
+<ol>
+<li><b>Actions change what you see next.</b> On a bandit, every arm can be tried on any step. In an MDP, Critical's actions can only be tried after reaching Critical, and the drone gets there only by delivering from Low. A policy that always recharges in Low never learns anything about Critical. Exploration must sometimes <b>lead the agent to states</b>, not just vary its action in the current one.</li>
+<li><b>Consequences are delayed.</b> A reward now can hide a cost later. In Critical, Deliver pays −5 and Recharge −2, but most of the 8.73 difference in \(Q^{*}\) comes from where each action leads: Deliver keeps the drone stuck in Critical. One reward does not reveal that, so estimates must be built from whole returns rather than single rewards. That is what Monte Carlo methods do in the next lecture.</li>
+<li><b>Many more pairs to estimate.</b> Instead of \(k\) arms there are \(|\mathcal{S}| \times |\mathcal{A}|\) pairs: here 6, in real problems millions. Later in the course \(Q\) is approximated by a function, such as a neural network, instead of a table.</li>
+</ol>
+<div class="call warn"><b>Hedge</b>Regret, the Lai–Robbins rate and UCB's \(\log T\) guarantee (Bytes 20 and 26) were stated for bandits. MDP versions of regret and of optimism-based exploration exist and are an active research area, but they are beyond this course. Here ε-greedy and softmax are used as practical rules, not as methods with guarantees.</div>
+<div class="call key"><b>Key idea</b>An exploration strategy is just a policy that gives every action some probability. In an MDP it acts state by state on \(Q(s,a)\), and it has to explore <i>states</i> as well as actions.</div>
+<div class="call shape"><b>Shape &amp; units check</b>\(Q\) and \(N\) are \(|\mathcal{S}| \times |\mathcal{A}|\) tables, here \(3 \times 2\). Each strategy maps one row to a probability vector over the \(|\mathcal{A}|\) actions, so the whole policy is a \(3 \times 2\) table whose rows sum to 1. \(V^{\pi}\) is in discounted-return units, so its costs are not directly comparable with Byte 27's per-morning regret.</div>
+</section>
+
 <div class="part" id="part-end" data-short="Wrap-up">
 <div class="pn">Wrap-up</div><h1>Mental model, review and formula sheet</h1>
 </div>
@@ -945,6 +1050,7 @@ table.t td .katex{font-size:1em}
 <li>How many samples do you need to halve the typical error of a sample average, and why?</li>
 <li>In UCB, which part of the score encourages exploration? Why does it grow with \(t\) and shrink with \(N\)?</li>
 <li>Why is ε-greedy's regret linear even after its estimates are accurate, while UCB's is not?</li>
+<li>In the drone MDP, why does softmax with \(\tau = 1\) cost far less than ε-greedy with \(\varepsilon = 0.1\), and why can an always-recharge-in-Low policy never learn about Critical?</li>
 </ol>
 <details><summary>Answers <span class="badge-sup">supplement</span></summary>
 <ol>
@@ -958,6 +1064,7 @@ table.t td .katex{font-size:1em}
 <li>Four times as many, since the error is \(\sigma/\sqrt{n}\) and \(\sqrt{4n} = 2\sqrt{n}\) (Byte B5).</li>
 <li>The bonus \(c\sqrt{\ln t / N_{t-1}(a)}\). It shrinks with \(N\) because more samples mean less doubt (B5); it grows with \(t\) so that an arm left alone is eventually re-checked (Byte 26).</li>
 <li>ε-greedy keeps exploring a fixed fraction \(\varepsilon\) of the time, costing about \(\varepsilon\bar{\Delta}\) per step forever. UCB's bonuses for poor arms shrink, so it chooses them less and less often (Bytes 24, 26).</li>
+<li>ε-greedy explores equally in every state, including Critical, where Deliver is far worse; softmax explores mostly in Low, where both actions are almost equally good. Critical is reached only by delivering from Low, so a policy that never does that never visits Critical (Byte 28).</li>
 </ol>
 </details>
 </section>
@@ -978,6 +1085,7 @@ table.t td .katex{font-size:1em}
 <tr><td>Softmax (25)</td><td>\(\pi_t(a) = e^{Q_t(a)/\tau} / \sum_b e^{Q_t(b)/\tau}\)</td><td>\(\tau &gt; 0\), reward units</td></tr>
 <tr><td>Spread of an average (B5)</td><td>\(\operatorname{Var}(\bar{x}_n) = \sigma^2/n\)</td><td>reward²</td></tr>
 <tr><td>Hoeffding <span class="badge-sup">supplement</span></td><td>\(P(|\bar{x}_n - \mu| \ge \epsilon) \le 2e^{-2n\epsilon^2/(a_{\max}-a_{\min})^2}\)</td><td>probability</td></tr>
+<tr><td>Exploring in an MDP (28)</td><td>apply the rule to row \(Q(s, \cdot)\); UCB: \(Q(s,a) + c\sqrt{\ln N(s) / N(s,a)}\)</td><td>\(Q, N \in \mathbb{R}^{|\mathcal{S}| \times |\mathcal{A}|}\)</td></tr>
 <tr><td>UCB (26)</td><td>\(A_t = \arg\max_a [Q_t(a) + c\sqrt{\ln t / N_{t-1}(a)}]\)</td><td>\(c &gt; 0\), reward units</td></tr>
 </table></div>
 </section>
@@ -1048,7 +1156,7 @@ table.t td .katex{font-size:1em}
 
 <section class="byte extra" id="next">
 <h2><span class="num">·</span><span class="tt">Next lecture</span></h2>
-<p>Lecture 4 returns to full MDPs with many states, but keeps this lecture's starting point: the agent does <b>not</b> know \(p(s', r \mid s, a)\). <b>Monte Carlo methods</b> (Bytes 28–36) estimate values by averaging the returns of complete episodes, using the incremental mean of Byte B4. They also need exploration, using the ε-greedy and softmax ideas of Bytes 24–25, to make sure every action is tried.</p>
+<p>Lecture 4 returns to full MDPs with many states, but keeps this lecture's starting point: the agent does <b>not</b> know \(p(s', r \mid s, a)\). <b>Monte Carlo methods</b> (Bytes 29–37) estimate values by averaging the returns of complete episodes, using the incremental mean of Byte B4. They also need exploration, using the state-by-state ε-greedy and softmax policies of Byte 28, to make sure every action is tried in every state.</p>
 </section>
 
 </div></main>
