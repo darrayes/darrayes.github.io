@@ -230,6 +230,8 @@ table.t td .katex{font-size:1em}
 .bd-log i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .bd-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .bd-btns button{font:600 13px sans-serif;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.md-eq{margin:10px 0 6px;padding:8px 12px;background:var(--soft);border-radius:8px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);overflow-x:auto}
+#md-plot{display:block;width:100%;max-width:640px;margin:8px auto 0}
 .bd-regret{display:none;margin-top:10px;font-size:14.5px;color:var(--ink2)}
 .bd.revealed .bd-regret{display:block}
 .rg-ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -258,7 +260,7 @@ table.t td .katex{font-size:1em}
 <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Bytes 22–26</b>: five strategies: random, greedy, ε-greedy, softmax, and UCB (with background B5).<br>
 <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Byte 27 and walkthrough</b>: the strategies compared on one problem.<br>
 <b style="display:inline;text-transform:none;letter-spacing:0;font-size:inherit;color:inherit">Next lecture</b>: Monte Carlo methods (Bytes 28–36), where exploration returns in full MDPs.</div>
-<div class="call note"><b>Status</b>These notes are being published one byte at a time. Bytes 19–20 are available now; the rest of the lecture follows the path above.</div>
+<div class="call note"><b>Status</b>These notes are being published one byte at a time. Bytes 19–20 and B4 are available now; the rest of the lecture follows the path above.</div>
 </section>
 
 <section class="byte extra" id="notation">
@@ -274,12 +276,13 @@ table.t td .katex{font-size:1em}
 <tr><td>\(\Delta(a)\)</td><td>gap of arm \(a\): \(q_*(a^{*}) - q_*(a)\)</td><td><a href="#b20">Byte 20</a></td></tr>
 <tr><td>\(T,\ N_T(a)\)</td><td>number of steps so far, and how many of them chose arm \(a\)</td><td><a href="#b20">Byte 20</a></td></tr>
 <tr><td>\(L_T\)</td><td>expected regret after \(T\) steps</td><td><a href="#b20">Byte 20</a></td></tr>
+<tr><td>\(\bar{x}_n\)</td><td>sample average of the first \(n\) samples (generic, not tied to an arm)</td><td><a href="#bg-mean">Byte B4</a></td></tr>
 </table></div>
 <p>Reserved: lower-case \(q_*(a)\), with no state, is the bandit's true value. It never replaces \(Q^{*}(s,a)\) from <a href="../mdp-bellman/#b9">Lecture 1, Byte 9</a>.</p>
 </section>
 
 <div class="part" id="part3" data-short="Bandits">
-<div class="pn">Part 3 · Bytes 19–20</div><h1>The bandit problem</h1>
+<div class="pn">Part 3 · Bytes 19–20, B4</div><h1>The bandit problem</h1>
 <p>Lecture 2 assumed the agent knows the dynamics \(p(s', r \mid s, a)\) and can plan without acting. Now we drop that assumption. To study learning from trial and error on its own, we first strip the MDP down to a single state: the bandit.</p>
 </div>
 
@@ -512,9 +515,91 @@ table.t td .katex{font-size:1em}
 <div class="call note"><b>Practical note</b>The agent can't compute its own regret, because that needs \(q_*\). Regret is a yardstick for us, the designers, to compare strategies on problems where we know the answer (like this one).</div>
 </section>
 
+<section class="byte extra" id="bg-mean">
+<h2><span class="num">B4</span><span class="tt">Background: sample averages and the incremental mean</span></h2>
+
+<h3>Motivation</h3>
+<p>By <a href="#b20">Byte 20</a>, the drone needs a number for "looked best so far" that it can actually compute. The natural choice is the average of the rewards it has observed. This background byte covers two questions:</p>
+<ul>
+<li>What is that average?</li>
+<li>How do you update it after every new reward without storing the whole history?</li>
+</ul>
+<p>The incremental form you get here comes back many times: in Byte 21, in Monte Carlo (Lecture 4) and in TD learning (Unit IV).</p>
+
+<h3>Definition: the sample average</h3>
+<p>Let \(x_1, x_2, \ldots, x_n\) be \(n\) observed numbers (here, rewards from one route). Their <b>sample average</b> is</p>
+<div class="eq">$$\bar{x}_n = \frac{1}{n}\sum_{i=1}^{n} x_i$$<div class="where">\(n\) is how many samples we have seen so far, and \(x_i\) is the \(i\)-th sample. \(\bar{x}_n\) has the same units as the samples (reward per pull). If the samples come from one fixed distribution with mean \(\mu\), then \(\bar{x}_n\) is an <b>estimate</b> of \(\mu\). It gets more reliable as \(n\) grows; how fast is the subject of Byte B5. Here we only compute it.</div></div>
+
+<h3>The incremental form</h3>
+<p>Computing \(\bar{x}_n\) from the definition means storing all \(n\) samples and summing them again at every step. Instead, write the newest sample separately:</p>
+<div class="eq">$$\bar{x}_n = \frac{1}{n}\Big(x_n + \sum_{i=1}^{n-1} x_i\Big) = \frac{1}{n}\Big(x_n + (n-1)\,\bar{x}_{n-1}\Big) = \bar{x}_{n-1} + \frac{1}{n}\big(x_n - \bar{x}_{n-1}\big)$$<div class="where">The middle step uses \(\sum_{i=1}^{n-1} x_i = (n-1)\,\bar{x}_{n-1}\), which is the definition read backwards. The last step expands \(\frac{1}{n}(n-1)\bar{x}_{n-1} = \bar{x}_{n-1} - \frac{1}{n}\bar{x}_{n-1}\).</div></div>
+<p>So:</p>
+<div class="eq">$$\boxed{\;\bar{x}_n = \bar{x}_{n-1} + \frac{1}{n}\,\big(x_n - \bar{x}_{n-1}\big)\;}$$<div class="where">\(\bar{x}_{n-1}\) is the old estimate, before seeing \(x_n\). \(x_n - \bar{x}_{n-1}\) is the <b>error</b>: how far the new sample is from what we expected. \(\frac{1}{n}\) is the <b>step size</b>: what fraction of the error to correct. \(\bar{x}_0\) can be anything: at \(n = 1\) the step size is 1, so \(\bar{x}_1 = x_1\) whatever the starting value.</div></div>
+<p><b>The general pattern.</b> Read the equation as</p>
+<div class="eq">$$\text{new estimate} = \text{old estimate} + \text{step size} \times \big(\text{target} - \text{old estimate}\big)$$</div>
+<p>The <b>target</b> is the new sample. This one line is the template for almost every learning update in the rest of the course; only the target and the step size change.</p>
+
+<h3>Intuition</h3>
+<p>Think of a running exam average. After 4 exams your average is 75. A fifth exam of 90 is 15 points above it. You don't add all 15, because one exam shouldn't outweigh the other four, so you add \(\frac{1}{5}\) of it: \(75 + 3 = 78\). Early on the step size is large, so each new sample moves the average a lot. Later it is small, and the estimate settles down.</p>
+
+<h3>Worked example: six Market deliveries</h3>
+<p>Suppose the drone's first six deliveries on Market paid 2, 0.5, 0, 2, 2, 0.5. These are teaching values; Market's true value is \(q_* = 1.20\).</p>
+<div class="tw"><table class="t">
+<tr><th class="c">\(n\)</th><th class="c">\(x_n\)</th><th class="c">old \(\bar{x}_{n-1}\)</th><th class="c">error \(x_n - \bar{x}_{n-1}\)</th><th class="c">step \(\frac{1}{n}\)</th><th class="c">correction</th><th class="c">new \(\bar{x}_n\)</th></tr>
+<tr><td class="c">1</td><td class="c">2</td><td class="c">(any)</td><td class="c">—</td><td class="c">1</td><td class="c">—</td><td class="c"><b>2.0000</b></td></tr><tr><td class="c">2</td><td class="c">0.5</td><td class="c">2.0000</td><td class="c">−1.5000</td><td class="c">1/2</td><td class="c">−0.7500</td><td class="c"><b>1.2500</b></td></tr><tr><td class="c">3</td><td class="c">0</td><td class="c">1.2500</td><td class="c">−1.2500</td><td class="c">1/3</td><td class="c">−0.4167</td><td class="c"><b>0.8333</b></td></tr><tr><td class="c">4</td><td class="c">2</td><td class="c">0.8333</td><td class="c">+1.1667</td><td class="c">1/4</td><td class="c">+0.2917</td><td class="c"><b>1.1250</b></td></tr><tr><td class="c">5</td><td class="c">2</td><td class="c">1.1250</td><td class="c">+0.8750</td><td class="c">1/5</td><td class="c">+0.1750</td><td class="c"><b>1.3000</b></td></tr><tr><td class="c">6</td><td class="c">0.5</td><td class="c">1.3000</td><td class="c">−0.8000</td><td class="c">1/6</td><td class="c">−0.1333</td><td class="c"><b>1.1667</b></td></tr>
+</table></div>
+<ul>
+<li><b>Check against the definition:</b> \((2 + 0.5 + 0 + 2 + 2 + 0.5)/6 = 7/6 = 1.1667\). ✓ The incremental form gives exactly the same number, not an approximation.</li>
+<li><b>What the numbers show:</b> the estimate swings from 2.00 to 0.83 in the first three steps, then settles. After six samples it is 1.17, close to but not equal to 1.20. One failure at \(n = 3\) pulled it down by 0.42; a similar-sized error at \(n = 6\) moved it only 0.13.</li>
+</ul>
+<figure class="fig"><svg viewBox="0 0 680 250" role="img" aria-label="Running average of six Market deliveries"><line class="axis" x1="56" x2="650" y1="210" y2="210"/><line class="axis" x1="56" x2="56" y1="18" y2="210"/><line class="grid" x1="56" x2="650" y1="210.0" y2="210.0"/><text class="xs" x="50" y="213.0" text-anchor="end">0</text><line class="grid" x1="56" x2="650" y1="171.6" y2="171.6"/><text class="xs" x="50" y="174.6" text-anchor="end">0.5</text><line class="grid" x1="56" x2="650" y1="133.2" y2="133.2"/><text class="xs" x="50" y="136.2" text-anchor="end">1</text><line class="grid" x1="56" x2="650" y1="94.8" y2="94.8"/><text class="xs" x="50" y="97.8" text-anchor="end">1.5</text><line class="grid" x1="56" x2="650" y1="56.4" y2="56.4"/><text class="xs" x="50" y="59.4" text-anchor="end">2</text><line x1="56" x2="650" y1="117.8" y2="117.8" stroke="#6250d6" stroke-dasharray="5 4" stroke-width="1.2"/><text class="xs" x="64" y="130.8" style="fill:#6250d6">true value q* = 1.20 (unknown to the drone)</text><text class="xs" x="148.8" y="225" text-anchor="middle">1</text><rect x="143.8" y="51.4" width="10" height="10" rx="2" fill="#2a78d6" data-tip="sample x_1 = 2"/><text class="xs" x="241.6" y="225" text-anchor="middle">2</text><rect x="236.6" y="166.6" width="10" height="10" rx="2" fill="#b77d00" data-tip="sample x_2 = 0.5"/><line x1="241.6" x2="241.6" y1="56.4" y2="111.0" stroke="#eb6834" stroke-width="2" marker-end="url(#ah)"/><text class="xs b" x="248.6" y="88.2" style="fill:#eb6834">-0.75</text><text class="xs" x="334.4" y="225" text-anchor="middle">3</text><rect x="329.4" y="205.0" width="10" height="10" rx="2" fill="#c9c7c0" data-tip="sample x_3 = 0"/><line x1="334.4" x2="334.4" y1="114.0" y2="143.0" stroke="#eb6834" stroke-width="2" marker-end="url(#ah)"/><text class="xs b" x="341.4" y="133.0" style="fill:#eb6834">-0.42</text><text class="xs" x="427.2" y="225" text-anchor="middle">4</text><rect x="422.2" y="51.4" width="10" height="10" rx="2" fill="#2a78d6" data-tip="sample x_4 = 2"/><line x1="427.2" x2="427.2" y1="146.0" y2="126.6" stroke="#eb6834" stroke-width="2" marker-end="url(#ah)"/><text class="xs b" x="434.2" y="137.8" style="fill:#eb6834">+0.29</text><text class="xs" x="520.1" y="225" text-anchor="middle">5</text><rect x="515.1" y="51.4" width="10" height="10" rx="2" fill="#2a78d6" data-tip="sample x_5 = 2"/><line x1="520.1" x2="520.1" y1="123.6" y2="113.2" stroke="#eb6834" stroke-width="2" marker-end="url(#ah)"/><text class="xs b" x="527.1" y="119.9" style="fill:#eb6834">+0.17</text><text class="xs" x="612.9" y="225" text-anchor="middle">6</text><rect x="607.9" y="166.6" width="10" height="10" rx="2" fill="#b77d00" data-tip="sample x_6 = 0.5"/><line x1="612.9" x2="612.9" y1="110.2" y2="117.4" stroke="#eb6834" stroke-width="2" marker-end="url(#ah)"/><text class="xs b" x="619.9" y="118.3" style="fill:#eb6834">-0.13</text><path d="M148.8,56.4 L241.6,114.0 L334.4,146.0 L427.2,123.6 L520.1,110.2 L612.9,120.4" fill="none" stroke="#52514e" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="148.8" cy="56.4" r="4.5" fill="#1b1b1a" data-tip="x̄_1 = 2.0000"/><circle cx="241.6" cy="114.0" r="4.5" fill="#1b1b1a" data-tip="x̄_2 = 1.2500"/><circle cx="334.4" cy="146.0" r="4.5" fill="#1b1b1a" data-tip="x̄_3 = 0.8333"/><circle cx="427.2" cy="123.6" r="4.5" fill="#1b1b1a" data-tip="x̄_4 = 1.1250"/><circle cx="520.1" cy="110.2" r="4.5" fill="#1b1b1a" data-tip="x̄_5 = 1.3000"/><circle cx="612.9" cy="120.4" r="4.5" fill="#1b1b1a" data-tip="x̄_6 = 1.1667"/><text class="sm" x="353.0" y="244" text-anchor="middle">number of samples n</text><text class="sm" transform="translate(14,114.0) rotate(-90)" text-anchor="middle">reward</text><circle cx="66" cy="22" r="4" fill="#1b1b1a"/><text class="xs" x="74" y="25">running average x̄ₙ</text><circle cx="216" cy="22" r="4" fill="#eb6834"/><text class="xs" x="224" y="25">correction (1/n)(xₙ − x̄ₙ₋₁)</text><rect x="366" y="18" width="8" height="8" rx="2" fill="#2a78d6"/><text class="xs" x="378" y="25">sample xₙ (2, 0.5 or 0)</text></svg><figcaption><b>The steps shrink.</b> Squares are the six rewards; dots are the running average after each one; orange arrows are the corrections \(\frac{1}{n}(x_n - \bar{x}_{n-1})\). Errors of similar size move the average less and less as \(n\) grows. Hover a point for its value.</figcaption></figure>
+
+<div class="call key"><b>Key idea</b>With step size \(\frac{1}{n}\), every sample ends up with the <b>same weight</b> \(\frac{1}{n}\) in the estimate, early or late. The incremental form is just a cheaper way to compute the ordinary average. (A <b>constant</b> step size, which weights recent samples more, is a different choice; it comes up in Byte 21 for routes that change over time and in Lecture 4.)</div>
+
+<div class="bd" id="mean-demo">
+<h4>Try it: watch the average settle</h4>
+<p>Each click flies Market and feeds the reward into the update above. Early estimates jump around; later ones barely move. Every run is random, so try a few.</p>
+<div class="bd-btns"><button type="button" id="md-1">Fly 1 delivery</button><button type="button" id="md-10">Fly 10 deliveries</button><button type="button" id="md-100">Fly 100 deliveries</button><button type="button" id="md-reset">Start again</button></div>
+<div class="bd-out"><span>Deliveries \(n\): <b id="md-n">0</b></span><span>Estimate \(\bar{x}_n\): <b id="md-m">–</b></span><span>True value: <b>1.20</b></span></div>
+<div class="md-eq" id="md-eq">Fly a delivery to see the first update.</div>
+<svg id="md-plot" viewBox="0 0 640 200" role="img" aria-label="Running average of Market rewards"></svg>
+</div>
+<script>
+(function(){
+  const P=[0.5, 0.4, 0.1], V=[2, 0.5, 0], Q=1.2;
+  const $=id=>document.getElementById(id); let n, m, hist;
+  function reset(){n=0;m=0;hist=[];$("md-n").textContent=0;$("md-m").textContent="–";$("md-eq").textContent="Fly a delivery to see the first update.";plot();}
+  function fly(k){
+    let last;
+    for(let j=0;j<k;j++){let u=Math.random(),i=0;while(i<2&&u>=P[i]){u-=P[i];i++;} const x=V[i];
+      n++; const old=m, err=x-old; m=old+err/n; hist.push(m); last={x,old,err};}
+    const f=v=>(v<0?"−":"")+Math.abs(v).toFixed(4);
+    $("md-n").textContent=n; $("md-m").textContent=m.toFixed(4);
+    $("md-eq").innerHTML=n===1?`n = 1: the step size is 1, so the estimate jumps straight to the first reward, <b>${m.toFixed(4)}</b>.`
+      :`Last update (n = ${n}): ${f(last.old)} + (1/${n}) × (${last.x} − ${f(last.old)}) = ${f(last.old)} + ${f(last.err/n)} = <b>${m.toFixed(4)}</b>`;
+    plot();
+  }
+  function plot(){
+    const W=640,H=200,l=40,r=14,t=10,b=30,N=Math.max(10,n), X=i=>l+(W-l-r)*i/N, Y=y=>t+(H-t-b)*(1-y/2.2);
+    let s=`<line class="axis" x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}"/><line class="axis" x1="${l}" x2="${l}" y1="${t}" y2="${H-b}"/>`;
+    for(const v of [0,1,2]) s+=`<line class="grid" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="xs" x="${l-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`;
+    s+=`<line x1="${l}" x2="${W-r}" y1="${Y(Q)}" y2="${Y(Q)}" stroke="#6250d6" stroke-dasharray="5 4"/><text class="xs" x="${W-r}" y="${Y(Q)-5}" text-anchor="end" style="fill:#6250d6">q* = ${Q.toFixed(2)}</text>`;
+    if(hist.length) s+=`<path d="${hist.map((y,i)=>(i?"L":"M")+X(i+1).toFixed(1)+","+Y(y).toFixed(1)).join(" ")}" fill="none" stroke="#1b1b1a" stroke-width="1.8"/><circle cx="${X(n)}" cy="${Y(m)}" r="4" fill="#eb6834"/>`;
+    s+=`<text class="xs" x="${l}" y="${H-b+14}" text-anchor="middle">0</text><text class="xs" x="${W-r}" y="${H-b+14}" text-anchor="end">${N}</text><text class="sm" x="${(l+W-r)/2}" y="${H-4}" text-anchor="middle">deliveries n</text>`;
+    $("md-plot").innerHTML=s;
+  }
+  $("md-1").onclick=()=>fly(1); $("md-10").onclick=()=>fly(10); $("md-100").onclick=()=>fly(100); $("md-reset").onclick=reset;
+  reset();
+})();
+</script>
+
+<div class="call shape"><b>Shape &amp; units check</b>\(\bar{x}_{n-1}\), \(x_n\) and the error are scalars in reward units. \(\frac{1}{n}\) has no units, so the correction and \(\bar{x}_n\) are in reward units too. ✓ Memory: the definition stores \(n\) numbers; the incremental form stores two, \(\bar{x}_{n-1}\) and \(n\). For a bandit, keep one such pair per arm, so \(2k\) numbers in all.</div>
+<div class="call note"><b>Practical note</b>Increment \(n\) <b>before</b> using \(\frac{1}{n}\). The most common bug is updating with \(\frac{1}{n-1}\) or with the count from before the new sample.</div>
+</section>
+
 <section class="byte extra" id="next">
 <h2><span class="num">·</span><span class="tt">Coming next</span></h2>
-<p>The next bytes, in order: <b>B4</b> sample averages and the incremental mean · <b>21</b> action-value estimates \(Q_t(a)\) · <b>22</b> random · <b>23</b> greedy · <b>24</b> ε-greedy · <b>25</b> softmax · <b>B5</b> how uncertainty shrinks with more samples · <b>26</b> UCB · <b>27</b> the strategies compared, and a hand-traced walkthrough.</p>
+<p>The next bytes, in order: <b>21</b> action-value estimates \(Q_t(a)\) · <b>22</b> random · <b>23</b> greedy · <b>24</b> ε-greedy · <b>25</b> softmax · <b>B5</b> how uncertainty shrinks with more samples · <b>26</b> UCB · <b>27</b> the strategies compared, and a hand-traced walkthrough.</p>
 </section>
 
 </div></main>
