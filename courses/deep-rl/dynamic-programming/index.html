@@ -244,6 +244,9 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding-top:18px;font:13
 .abstract p{margin:10px 0;font-size:16.5px;line-height:1.65;color:var(--ink)}
 .rm-bt{font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
 
+/* long display maths inside callouts and lists scroll within their own box, never the page */
+.call .katex-display,li .katex-display,.where .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%}
+
 .call.wb{background:#f3f0fb;border-color:#ddd6fe}.call.wb>b:first-child{color:var(--dec)}
 .call.sup{border-left:4px solid var(--dec)}
 .badge-sup{display:inline-block;font:600 11px/1.6 sans-serif;color:var(--dec);background:#ece9fb;border-radius:99px;padding:0 8px;margin-left:8px;vertical-align:middle;letter-spacing:.02em}

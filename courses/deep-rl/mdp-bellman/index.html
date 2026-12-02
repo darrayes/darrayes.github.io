@@ -244,6 +244,9 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding-top:18px;font:13
 .abstract p{margin:10px 0;font-size:16.5px;line-height:1.65;color:var(--ink)}
 .rm-bt{font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
 
+/* long display maths inside callouts and lists scroll within their own box, never the page */
+.call .katex-display,li .katex-display,.where .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%}
+
 .call.wb{background:#f3f0fb;border-color:#ddd6fe}.call.wb>b:first-child{color:var(--dec)}
 .call.sup{border-left:4px solid var(--dec)}
 .badge-sup{display:inline-block;font:600 11px/1.6 sans-serif;color:var(--dec);background:#ece9fb;border-radius:99px;padding:0 8px;margin-left:8px;vertical-align:middle;letter-spacing:.02em}
@@ -546,7 +549,7 @@ Each value reproduces itself. A wrong guess, such as \(V = [0,0,0]\), would not:
 <div class="eq">$$(I - \gamma P^{\pi})\, v^{\pi} = r^{\pi} \qquad\Longrightarrow\qquad v^{\pi} = (I - \gamma P^{\pi})^{-1} r^{\pi}$$</div>
 <p><b>Computational limits:</b> matrix inversion incurs a computational complexity of \(O(|\mathcal{S}|^3)\). Exact inversion becomes intractable for large state spaces (e.g., \(|\mathcal{S}| > 10^4\)). Consequently, practical implementations resort to iterative policy evaluation methods (dynamic programming, temporal-difference learning, or Monte Carlo sampling).</p>
 <div class="call ex sup"><b>Drone check <span class="badge-sup">supplement</span></b>For \(\pi^* = (\text{Del}, \text{Rech}, \text{Rech})\), pick from each state the row of the chosen action:
-$$r^{\pi^*} = \begin{bmatrix}10\\-1\\-2\end{bmatrix},\quad P^{\pi^*} = \begin{bmatrix}0.4 & 0.6 & 0.0\\ 0.8 & 0.2 & 0.0\\ 0.5 & 0.5 & 0.0\end{bmatrix},\quad I - 0.8P^{\pi^*} = \begin{bmatrix}0.68 & -0.48 & 0.00\\ -0.64 & 0.84 & 0.00\\ -0.40 & -0.40 & 1.00\end{bmatrix}$$
+$$\begin{gathered}r^{\pi^*} = \begin{bmatrix}10\\-1\\-2\end{bmatrix},\quad P^{\pi^*} = \begin{bmatrix}0.4 & 0.6 & 0.0\\ 0.8 & 0.2 & 0.0\\ 0.5 & 0.5 & 0.0\end{bmatrix},\\[6pt] I - 0.8P^{\pi^*} = \begin{bmatrix}0.68 & -0.48 & 0.00\\ -0.64 & 0.84 & 0.00\\ -0.40 & -0.40 & 1.00\end{bmatrix}\end{gathered}$$
 The first two equations involve only High and Low: \(0.68x_0 - 0.48x_1 = 10\) and \(-0.64x_0 + 0.84x_1 = -1\), giving \(x_0 = 30,\ x_1 = 65/3 \approx 21.6667\). The third then gives \(x_2 = -2 + 0.4(30) + 0.4(21.6667) = 56/3 \approx 18.6667\). So \(v^{\pi^*} = \left[30.0000,\ 21.6667,\ 18.6667\right]^{T}\) — the values checked in Byte 6.<br>
 The same solve for \(\pi_1 = (\text{Del}, \text{Del}, \text{Rech})\) gives \(v^{\pi_1} = \left[29.9751,\ 21.6314,\ 18.6426\right]^{T}\), slightly lower in every state.</div>
 <div class="call shape"><b>Shape check</b>\(P^{\pi}\): \(N\times N\), rows sum to 1. \(r^{\pi}, v^{\pi}\): \(N\times 1\). \(P^{\pi} v^{\pi}\): \(N \times 1\) — entry \(i\) is the expected next-state value from \(s_i\).</div>
