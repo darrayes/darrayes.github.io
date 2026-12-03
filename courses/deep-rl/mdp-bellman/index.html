@@ -390,11 +390,13 @@ table.t td .katex{font-size:1em}
 <p>Because \(p(s', r \mid s, a)\) is a valid conditional probability distribution for every state–action pair \((s,a)\), the sum of probabilities over all possible next states \(s'\) and rewards \(r\) must equal 1:</p>
 <div class="eq">$$\sum_{s' \in \mathcal{S}} \sum_{r \in \mathcal{R}} p(s', r \mid s, a) = 1 \quad \forall\, s \in \mathcal{S},\ a \in \mathcal{A}(s)$$</div>
 <div class="call ex sup"><b>Drone check <span class="badge-sup">supplement</span></b>Take \((s,a) = (\text{Low}, \text{Deliver})\). Delivering from Low always pays \(r = +6\), so \(p\) puts mass only on \(r=6\): \(p(\text{Low}, 6 \mid \text{Low}, \text{Del}) = 0.3\) and \(p(\text{Crit}, 6 \mid \text{Low}, \text{Del}) = 0.7\). Every other \((s', r)\) pair has probability 0. Sum: \(0.3 + 0.7 = 1\) ✓. In an environment with random rewards (a tip, say) the same 1.0 would be spread over several values of \(r\).</div>
+<div class="call key"><b>Where we go next</b><p>\(p(s', r \mid s, a)\) answers every question about one step, but often it answers more than we ask. Sometimes we only want to know where the drone ends up, whatever reward it earns on the way. <a href="#b2">Byte 2</a> gets such smaller answers out of \(p\) by adding up the parts we do not care about. That adding-up step is a basic rule of probability, the sum rule, reviewed first in <a href="#bg-marg">Background B1</a>.</p></div>
 </section>
 
 <section class="byte extra" id="bg-marg">
 <h2><span class="num">B1</span><span class="tt">Background: marginal probability (the sum rule)</span> <span class="badge-sup">supplement</span></h2>
-<p><b>Why it is needed.</b> Byte 2 sums \(p(s', r \mid s,a)\) over \(r\). That step is the <b>sum rule</b> of probability.</p>
+<p><b>Why this background.</b> Byte 1 gave one table, \(p(s', r \mid s, a)\), holding the probability of every (next state, reward) pair. Byte 2 needs simpler numbers from it, such as the chance of reaching \(s'\) whatever the reward. Getting them means adding up the joint probabilities over the variable we want to ignore.</p>
+<p><b>What this byte does.</b> It states that rule, the <b>sum rule</b>, and checks it on one small table. <b>What comes next:</b> Byte 2 applies it to \(p\) to get the state-transition probabilities \(P(s' \mid s, a)\).</p>
 <div class="eq">$$P(X = x) = \sum_{y} P(X = x, Y = y)$$<div class="where">To get the probability of \(X\) alone (its <b>marginal</b>), add the joint probability over every value \(Y\) can take. The name comes from old tables, where these row sums were written in the margin.</div></div>
 <p><b>Example.</b> A joint table over (weather, bus late): P(rain, late) = 0.20, P(rain, on time) = 0.10, P(dry, late) = 0.15, P(dry, on time) = 0.55. Then P(rain) = 0.20 + 0.10 = 0.30. Sanity check: P(rain) + P(dry) = 0.30 + 0.70 = 1.</p>
 <p>The same rule holds inside a condition: \(P(X=x \mid C) = \sum_y P(X=x, Y=y \mid C)\).</p>
@@ -462,11 +464,13 @@ Directly: \(G_0 = 10 + 0.8(-1) + 0.8^2(10) = 10 - 0.8 + 6.4 = 15.60\).<br>
 Backwards with the recursion: \(G_2 = 10\); \(G_1 = -1 + 0.8 \cdot 10 = 7.00\); \(G_0 = 10 + 0.8 \cdot 7 = 15.60\) ✓ — same number, computed from the end.<br>
 Bound: the largest reward is \(R_{\max} = 10\), so no return in this MDP can exceed \(10 / (1 - 0.8) = 50\) in absolute value.</div>
 <div class="call shape"><b>Units check</b>\(\gamma\) is unitless, so \(G_t\) has the same units as the rewards.</div>
+<div class="call key"><b>Where we go next</b><p>A return \(G_t\) is random: the same state can lead to a high return on one run and a low one on the next, because actions and transitions are random. To say how good a state is, we need one number that sums up all those runs: the <b>average</b> return. <a href="#b5">Byte 5</a> defines values in exactly this way, as expectations, and <a href="#b6">Byte 6</a> takes them apart step by step. <a href="#bg-exp">Background B2</a> first collects the rules for expectations that those bytes use.</p></div>
 </section>
 
 <section class="byte extra" id="bg-exp">
 <h2><span class="num">B2</span><span class="tt">Background: expectation, conditioning and the law of total expectation</span> <span class="badge-sup">supplement</span></h2>
-<p><b>Why it is needed.</b> \(G_t\) is random (actions and transitions are random), so we cannot ask for "the" return of a state, only its <b>average</b>. Byte 5 defines values as expectations, and Byte 6 manipulates them with three rules collected here.</p>
+<p><b>Why this background.</b> Byte 4 ended with a return \(G_t\) that changes from run to run. We cannot ask for "the" return of a state, only its <b>average</b> over runs, its expectation.</p>
+<p><b>What this byte does.</b> (1) It defines an expectation, and an expectation under a condition. (2) It gives three rules for working with them: linearity, constants come out, and the law of total expectation (split into cases, average each case, then weight the cases). <b>What comes next:</b> Byte 5 defines \(V^{\pi}\) and \(Q^{\pi}\) as expected returns, and Byte 6 uses the three rules to split a value into the next reward plus the value of the next state.</p>
 <div class="eq">$$\mathbb{E}[X] = \sum_{x} x\, P(X = x) \qquad \mathbb{E}[X \mid C] = \sum_{x} x\, P(X = x \mid C)$$<div class="where">The expectation is a probability-weighted average of the values \(X\) can take; conditioning on \(C\) just uses the conditional probabilities. \(\mathbb{E}_{\pi}\) means "actions are drawn from \(\pi\)".</div></div>
 <ol>
 <li><b>Linearity:</b> \(\mathbb{E}[X + cY \mid C] = \mathbb{E}[X \mid C] + c\, \mathbb{E}[Y \mid C]\) for a constant \(c\).</li>
@@ -541,11 +545,13 @@ Each value reproduces itself. A wrong guess, such as \(V = [0,0,0]\), would not:
 \(Q^{\pi_{\text{mix}}}(\text{Low}, \text{Del}) = 6 + 0.8(0.3 \cdot 21.6493 + 0.7 \cdot 18.6548) = 21.6425\)<br>
 \(Q^{\pi_{\text{mix}}}(\text{Low}, \text{Rech}) = -1 + 0.8(0.8 \cdot 29.9877 + 0.2 \cdot 21.6493) = 21.6560\)<br>
 \(V^{\pi_{\text{mix}}}(\text{Low}) = 0.5 \cdot 21.6425 + 0.5 \cdot 21.6560 = 21.6493\) ✓ — the state value is the policy-weighted average of the action values, and it sits between them.</div>
+<div class="call key"><b>Where we go next</b><p>The Bellman expectation equation gives one equation per state, and each equation contains the values of other states. So the equations cannot be solved one at a time; they must be solved together. For the drone that is three equations in three unknowns, easy by hand, but we want one method that works for any number of states. <a href="#b8">Byte 8</a> writes all the equations as a single matrix equation and solves it in one step. <a href="#bg-lin">Background B3</a> first reviews the little matrix algebra this needs.</p></div>
 </section>
 
 <section class="byte extra" id="bg-lin">
 <h2><span class="num">B3</span><span class="tt">Background: linear systems in matrix form</span> <span class="badge-sup">supplement</span></h2>
-<p><b>Why it is needed.</b> Byte 8 writes the \(N\) Bellman equations as one matrix equation and solves it.</p>
+<p><b>Why this background.</b> Bytes 6–7 give one linear equation per state, each containing the values of other states, so the \(N\) equations must be solved together.</p>
+<p><b>What this byte does.</b> It shows how a set of linear equations becomes one matrix equation \(Mx = b\), how its solution is \(x = M^{-1}b\), and what that costs. <b>What comes next:</b> Byte 8 writes the drone's Bellman equations in exactly this form and solves them.</p>
 <p>A set of \(N\) linear equations in \(N\) unknowns can be written \(M x = b\), where row \(i\) of the matrix \(M\) holds the coefficients of equation \(i\), \(x\) is the column of unknowns and \(b\) the right-hand sides. The product \(Mx\) is the column whose entry \(i\) is the dot product \(\sum_j M_{ij} x_j\). If \(M\) is invertible, the unique solution is \(x = M^{-1} b\). The identity matrix \(I\) (ones on the diagonal, zeros elsewhere) satisfies \(Ix = x\).</p>
 <p><b>Example.</b> \(x_1 = 1 + 0.5 x_2\) and \(x_2 = 2 + 0.5 x_1\). Move unknowns left: \(\begin{bmatrix}1 & -0.5\\ -0.5 & 1\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix} = \begin{bmatrix}1\\2\end{bmatrix}\), with solution \(x_1 = 8/3,\ x_2 = 10/3\). Check: \(1 + 0.5 \cdot 10/3 = 8/3\) ✓.</p>
 <p><b>Cost.</b> Solving a dense \(N\times N\) system by Gaussian elimination takes on the order of \(N^3\) operations, written \(O(N^3)\).</p>
