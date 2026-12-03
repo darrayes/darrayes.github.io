@@ -113,6 +113,7 @@ details.proof[open]>summary{border-bottom:1px solid #dde2ea;background:#eef1f6}
 details.proof>summary:hover .pf-hint::after{content:" · click to open"}
 details.proof[open]>summary:hover .pf-hint::after{content:" · click to close"}
 .pf-body{padding:6px 18px 16px}
+.pf-note{font-size:.92em;color:var(--ink2);margin-bottom:0}
 details.proof[open] .pf-body{animation:pfin .25s ease}
 @keyframes pfin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 details.proof .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%}
@@ -943,21 +944,36 @@ Q_4 &= (1-\alpha)Q_3 + \alpha R_3\\
 <p>ε-greedy and softmax explore by chance. They spend exploration on arms they already know well, and they treat an arm tried once the same as an arm tried a hundred times. Byte B5 says how uncertain each estimate is. UCB uses that directly: <b>prefer arms that might be good</b>, either because their estimate is high or because they have been tried so little that it could easily be higher. This idea is called <b>optimism in the face of uncertainty</b>.</p>
 <h3>Definition</h3>
 <div class="eq">$$A_t = \arg\max_{a}\Big[\,Q_t(a) + c\,\sqrt{\frac{\ln t}{N_{t-1}(a)}}\;\Big]$$<div class="where">\(Q_t(a)\) is the estimate (Byte 21). The second term is the <b>exploration bonus</b>: a rough upper allowance for how much the estimate might be too low. It shrinks like \(1/\sqrt{N}\) as the arm is tried (Byte B5), and it grows slowly, like \(\sqrt{\ln t}\), for arms that are not chosen, so no arm is neglected forever. \(\ln\) is the natural logarithm. \(c &gt; 0\) sets how optimistic to be, in reward units. An arm with \(N_{t-1}(a) = 0\) counts as having an infinite score, so every arm is tried once first (ties at random). Ties are broken at random.</div></div>
-<h3>Where the bonus comes from</h3>
-<p>We build the UCB rule in four steps, using only Hoeffding's inequality from <a href="#bg-sqrt">Byte B5</a>.</p>
-<p><b>Step 1: a one-sided version of Hoeffding.</b> B5 bounds the chance that the average is off in <i>either</i> direction. Its bound is the sum of two one-sided bounds, one for each direction, and each side on its own satisfies</p>
-<div class="eq">$$P\big(\mu \ge \bar{x}_n + \epsilon\big) \le \exp\!\Big(-\frac{2n\epsilon^2}{w^2}\Big)$$<div class="where">\(w = a_{\max} - a_{\min}\) is the width of the reward range (\(w = 2\) for the drone). In words: the chance that the <b>true mean lies more than \(\epsilon\) above our average</b> shrinks exponentially in \(n\epsilon^2\). For exploration this is the side that matters: an arm is wrongly neglected when its true value is <i>higher</i> than its estimate.</div></div>
-<p><b>Step 2: apply it to one arm.</b> At step \(t\), arm \(a\) has been pulled \(N = N_{t-1}(a)\) times and its estimate is the average \(Q_t(a)\). Its true value \(q_*(a)\) plays the role of \(\mu\):</p>
-<div class="eq">$$P\big(q_*(a) \ge Q_t(a) + \epsilon\big) \le \exp\!\Big(-\frac{2N\epsilon^2}{w^2}\Big)$$</div>
-<p><b>Step 3: choose \(\epsilon\) to get a confidence level.</b> Pick a small failure probability \(\delta\) (for example 0.05), set the right-hand side equal to \(\delta\), and solve for \(\epsilon\):</p>
-<div class="eq">$$\exp\!\Big(-\frac{2N\epsilon^2}{w^2}\Big) = \delta \;\Longleftrightarrow\; \frac{2N\epsilon^2}{w^2} = \ln\frac{1}{\delta} \;\Longleftrightarrow\; \epsilon = w\sqrt{\frac{\ln(1/\delta)}{2N}}$$</div>
-<p>So, with probability at least \(1 - \delta\),</p>
+<details class="proof">
+<summary><span class="pf-tag">Proof</span><span class="pf-what">Where the bonus \(c\sqrt{\ln t / N_{t-1}(a)}\) comes from</span><span class="pf-hint">5 steps · 5 laws</span></summary>
+<div class="pf-body">
+<p>We start from Hoeffding's inequality (<a href="#bg-sqrt">Background B5</a>) and end at the UCB rule. Each step names the law it uses; the laws are listed in the table below. Two steps are <b>design choices</b> rather than laws, and are marked as such.</p>
+<ol>
+<li><b>Use one side of Hoeffding</b> (Law 1). B5 bounds the chance that the average is off in <i>either</i> direction; that bound is the sum of two one-sided bounds, and each side on its own satisfies
+<div class="eq">$$P\big(\mu \ge \bar{x}_n + \epsilon\big) \le \exp\!\Big(-\frac{2n\epsilon^2}{w^2}\Big)$$<div class="where">\(w = a_{\max} - a_{\min}\) is the width of the reward range (\(w = 2\) for the drone). In words: the chance that the <b>true mean lies more than \(\epsilon\) above our average</b> shrinks exponentially in \(n\epsilon^2\). For exploration this is the side that matters: an arm is wrongly neglected when its true value is <i>higher</i> than its estimate.</div></div></li>
+<li><b>Apply it to one arm</b> (Law 2, the bandit assumption). At step \(t\), arm \(a\) has been pulled \(N = N_{t-1}(a)\) times, and each pull is a fresh draw from that arm's fixed distribution. So its estimate \(Q_t(a)\) is an average of \(N\) such samples, and its true value \(q_*(a)\) plays the role of \(\mu\):
+<div class="eq">$$P\big(q_*(a) \ge Q_t(a) + \epsilon\big) \le \exp\!\Big(-\frac{2N\epsilon^2}{w^2}\Big)$$</div></li>
+<li><b>Solve for the margin</b> (Laws 3 and 4). Pick a small failure probability \(\delta\) (for example 0.05) and set the right-hand side equal to it. Taking \(\ln\) of both sides undoes the \(\exp\):
+<div class="eq">$$\begin{aligned}&\exp\!\Big(-\frac{2N\epsilon^2}{w^2}\Big) = \delta\\ \Longleftrightarrow\;&\frac{2N\epsilon^2}{w^2} = \ln\frac{1}{\delta}\\ \Longleftrightarrow\;&\epsilon = w\sqrt{\frac{\ln(1/\delta)}{2N}}\end{aligned}$$</div>
+So the bad event \(q_*(a) \ge Q_t(a) + \epsilon\) has probability at most \(\delta\). By the complement rule (Law 5), its opposite holds with probability at least \(1 - \delta\):
 <div class="eq">$$q_*(a) &lt; Q_t(a) + w\sqrt{\frac{\ln(1/\delta)}{2N_{t-1}(a)}}$$<div class="where">The right-hand side is an <b>upper confidence bound</b>: a value the arm is very unlikely to beat. It is the estimate plus an allowance that shrinks like \(1/\sqrt{N}\), exactly as in B5.</div></div>
-<p><i>Example.</i> After 25 Market deliveries, with \(w = 2\) and \(\delta = 0.05\): \(\epsilon = 2\sqrt{\ln 20 / 50} = 0.49\). So we can be 95% sure that \(q_*(\text{Market}) &lt; \bar{x}_{25} + 0.49\). After only 3 deliveries the allowance is \(2\sqrt{\ln 20 / 6} = 1.41\), almost the whole reward range: few samples, wide doubt.</p>
-<p><b>Step 4: let the confidence grow with time, and act optimistically.</b> The agent makes a new decision at every step, and a fixed \(\delta\) would let it be misled a fixed fraction of the time forever. So we make \(\delta\) shrink with \(t\). The standard choice is \(\delta = t^{-4}\), which gives \(\ln(1/\delta) = 4\ln t\) and</p>
-<div class="eq">$$\epsilon = w\sqrt{\frac{4\ln t}{2N}} = \underbrace{w\sqrt{2}}_{c}\,\sqrt{\frac{\ln t}{N_{t-1}(a)}}$$</div>
-<p>Then <b>choose the arm whose upper bound is highest</b>: treat each arm as if it were as good as it could plausibly be. That is optimism in the face of uncertainty, and it gives exactly the UCB rule:</p>
-<div class="eq">$$A_t = \arg\max_a \Big[\,Q_t(a) + c\sqrt{\frac{\ln t}{N_{t-1}(a)}}\;\Big], \qquad c = w\sqrt{2}$$<div class="where">\(\sqrt{1/N}\) comes from B5: doubt shrinks with samples. \(\ln t\) comes from demanding more confidence as time goes on, which is also why an unchosen arm's bonus slowly grows. \(c\) comes from the reward range \(w\) and the choice of \(\delta\); for rewards in \([0, 1]\), \(w = 1\) gives \(c = \sqrt{2}\), the textbook UCB1.</div></div>
+<i>Example.</i> After 25 Market deliveries, with \(w = 2\) and \(\delta = 0.05\): \(\epsilon = 2\sqrt{\ln 20 / 50} = 0.49\). So we can be 95% sure that \(q_*(\text{Market}) &lt; \bar{x}_{25} + 0.49\). After only 3 deliveries the allowance is \(2\sqrt{\ln 20 / 6} = 1.41\), almost the whole reward range: few samples, wide doubt.</li>
+<li><b>Let the confidence grow with time</b> (design choice, then Law 4). The agent makes a new decision at every step, and a fixed \(\delta\) would let it be misled a fixed fraction of the time forever. So we make \(\delta\) shrink with \(t\). The standard choice is \(\delta = t^{-4}\), which gives \(\ln(1/\delta) = \ln t^{4} = 4\ln t\) and
+<div class="eq">$$\begin{aligned}\epsilon &= w\sqrt{\frac{4\ln t}{2N}}\\ &= \underbrace{w\sqrt{2}}_{c}\,\sqrt{\frac{\ln t}{N_{t-1}(a)}}\end{aligned}$$</div></li>
+<li><b>Act optimistically</b> (design choice). Choose the arm whose upper bound is highest: treat each arm as if it were as good as it could plausibly be. That is optimism in the face of uncertainty, and with \(c = w\sqrt{2}\) it gives exactly the UCB rule:
+<div class="eq">$$A_t = \arg\max_a \Big[\,Q_t(a) + c\sqrt{\frac{\ln t}{N_{t-1}(a)}}\Big]\;∎$$<div class="where">\(\sqrt{1/N}\) comes from B5: doubt shrinks with samples. \(\ln t\) comes from demanding more confidence as time goes on, which is also why an unchosen arm's bonus slowly grows. \(c\) comes from the reward range \(w\) and the choice of \(\delta\); for rewards in \([0, 1]\), \(w = 1\) gives \(c = \sqrt{2}\), the textbook UCB1.</div></div></li>
+</ol>
+<div class="tw"><table class="t">
+<tr><th>#</th><th>Law</th><th>Statement</th><th>Used in step</th></tr>
+<tr><td>1</td><td>Hoeffding's inequality, one side</td><td>For \(n\) independent samples in a range of width \(w\) with mean \(\mu\): \(P(\mu \ge \bar{x}_n + \epsilon) \le \exp(-2n\epsilon^2/w^2)\) (B5, stated without proof)</td><td>1, 2</td></tr>
+<tr><td>2</td><td>Bandit (stationarity) assumption</td><td>Each pull of arm \(a\) is an independent draw from the arm's fixed distribution, with mean \(q_*(a)\)</td><td>2</td></tr>
+<tr><td>3</td><td>\(\exp\) and \(\ln\) are inverses</td><td>\(e^{x} = y \iff x = \ln y\), for \(y &gt; 0\)</td><td>3</td></tr>
+<tr><td>4</td><td>Logarithm rules</td><td>\(\ln(1/\delta) = -\ln\delta\) and \(\ln(t^{k}) = k\ln t\)</td><td>3, 4</td></tr>
+<tr><td>5</td><td>Complement rule</td><td>\(P(\text{not } B) = 1 - P(B)\), so \(P(B) \le \delta\) gives \(P(\text{not } B) \ge 1 - \delta\)</td><td>3</td></tr>
+</table></div>
+<p class="pf-note">Design choices, not laws: shrinking \(\delta\) as \(t^{-4}\) (step 4) and picking the highest upper bound (step 5). Step 2 treats the count \(N\) as fixed; a fully rigorous regret analysis also handles the fact that \(N\) itself depends on past rewards, which is beyond this course.</p>
+</div>
+</details>
 <p><b>Why the tuned \(c\) is much smaller.</b> For the drone, \(w = 2\) gives \(c = 2\sqrt{2} \approx 2.83\), yet in our runs below \(c = 0.5\) worked best and \(c = 2\) was already worse. Hoeffding's inequality must hold for <i>every</i> distribution on \([0, 2]\), so it is very cautious: B5 showed a bound of 0.088 where the exact probability was 0.002. A smaller \(c\) trusts the estimates more than the worst case requires. On this problem that pays off, but it gives up the guarantee.</p>
 <h3>Worked example</h3>
 <p>Take Byte 21's notebook at \(t = 9\): \(Q_9 = (1.25, 1.50, 0, 1.00)\), \(N_8 = (2, 3, 1, 2)\), \(\ln 9 = 2.1972\).</p>
