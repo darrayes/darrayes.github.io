@@ -509,13 +509,38 @@ table.t td .katex{font-size:1em}
 <div class="eq">$$L_T \;=\; T\,q_*(a^{*}) \;-\; \mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big]$$<div class="where">\(T\,q_*(a^{*})\) is the expected total of an imaginary agent that <b>already knew</b> the best arm and pulled it every time. \(\mathbb{E}[\sum_t R_t]\) is the expected total of our strategy; it is an expectation because both the rewards and (for many strategies) the choices are random. \(L_T\) is the reward lost by not knowing \(q_*\). Lower is better, and \(L_T = 0\) only if the strategy always picks \(a^{*}\).</div></div>
 <p><b>A friendlier form.</b> Let \(N_T(a)\) be the number of times arm \(a\) was chosen in the first \(T\) steps, so \(\sum_a N_T(a) = T\). Then</p>
 <div class="eq">$$L_T \;=\; \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\Delta(a)$$<div class="where">Regret is the expected number of pulls of each arm, times what each of those pulls costs.</div></div>
-<p><b>Where this comes from (4 steps).</b></p>
+<p><b>Where this comes from (6 steps).</b> We start from the definition of \(L_T\) and rewrite \(\mathbb{E}[\sum_t R_t]\) and \(T\,q_*(a^{*})\) until both are sums over arms. Each step names the law it uses; the laws are listed in the table below.</p>
 <ol>
-<li>Linearity of expectation (<a href="../mdp-bellman/#bg-exp">Byte B2</a>): \(\mathbb{E}[\sum_t R_t] = \sum_t \mathbb{E}[R_t]\).</li>
-<li>Condition on which arm was chosen (law of total expectation, <a href="../mdp-bellman/#bg-exp">Byte B2</a>): \(\mathbb{E}[R_t] = \sum_a P(A_t = a)\,q_*(a)\). This works even when the choice depends on past rewards, because an arm's reward distribution never changes (the bandit is stationary, <a href="#b19">Byte 19</a>).</li>
-<li>Swap the sums. \(\sum_t P(A_t = a)\) is the expected number of times \(a\) is chosen, \(\mathbb{E}[N_T(a)]\). (Write \(N_T(a) = \sum_t \mathbb{1}[A_t = a]\), where \(\mathbb{1}[\cdot]\) is 1 if the condition holds and 0 otherwise; the expectation of an indicator is the probability of its condition.) So \(\mathbb{E}[\sum_t R_t] = \sum_a \mathbb{E}[N_T(a)]\,q_*(a)\).</li>
-<li>Since \(\sum_a N_T(a) = T\), we can write \(T\,q_*(a^{*}) = \sum_a \mathbb{E}[N_T(a)]\,q_*(a^{*})\). Subtract step 3 from this to get \(\sum_a \mathbb{E}[N_T(a)]\,\big(q_*(a^{*}) - q_*(a)\big)\). ∎</li>
+<li><b>Split the total by time</b> (Law 1, linearity):
+<div class="eq">$$\mathbb{E}\Big[\sum_{t} R_t\Big] = \sum_{t} \mathbb{E}[R_t]$$</div></li>
+<li><b>Split each step by arm</b> (Law 2, total expectation over the events \(\{A_t = a\}\)), then use the bandit assumption (Law 3), \(\mathbb{E}[R_t \mid A_t = a] = q_*(a)\):
+<div class="eq">$$\mathbb{E}[R_t] = \sum_{a} \mathbb{E}[R_t \mid A_t = a]\,P(A_t = a) = \sum_{a} q_*(a)\,P(A_t = a)$$</div></li>
+<li><b>Swap the sums</b> (Law 4):
+<div class="eq">$$\begin{aligned}\mathbb{E}\Big[\sum_{t} R_t\Big] &= \sum_{t}\sum_{a} q_*(a)\,P(A_t = a)\\ &= \sum_{a} q_*(a) \sum_{t} P(A_t = a) \qquad (①)\end{aligned}$$</div></li>
+<li><b>Recognize the inner sum as an expected count.</b> Write \(N_T(a) = \sum_t \mathbb{1}[A_t = a]\), where \(\mathbb{1}[\cdot]\) is 1 if the condition holds and 0 otherwise. By linearity (Law 1),
+<div class="eq">$$\mathbb{E}[N_T(a)] = \mathbb{E}\Big[\sum_{t} \mathbb{1}[A_t = a]\Big] = \sum_{t} \mathbb{E}\big[\mathbb{1}[A_t = a]\big]$$</div>
+\(\mathbb{1}[A_t = a]\) is a 0/1 variable, so its expectation is the probability that it equals 1 (Law 5):
+<div class="eq">$$\mathbb{E}\big[\mathbb{1}[A_t = a]\big] = 1\cdot P(A_t = a) + 0\cdot P(A_t \ne a) = P(A_t = a)$$</div>
+So \(\mathbb{E}[N_T(a)] = \sum_t P(A_t = a)\), and (①) becomes
+<div class="eq">$$\begin{aligned}\mathbb{E}\Big[\sum_{t} R_t\Big] &= \sum_{a} q_*(a)\,\mathbb{E}[N_T(a)],\\ \text{so}\quad L_T &= T\,q_*(a^{*}) - \sum_{a} q_*(a)\,\mathbb{E}[N_T(a)]\end{aligned}$$</div></li>
+<li><b>Write \(T\) as a sum over arms.</b> Exactly one arm is pulled each step, so \(\sum_a N_T(a) = T\) on every run (Law 6). By linearity (Law 1) and because the expectation of a constant is that constant (Law 7),
+<div class="eq">$$\sum_{a} \mathbb{E}[N_T(a)] = \mathbb{E}\Big[\sum_{a} N_T(a)\Big] = \mathbb{E}[T] = T$$</div>
+\(q_*(a^{*})\) is a constant, so
+<div class="eq">$$T\,q_*(a^{*}) = \sum_{a} \mathbb{E}[N_T(a)]\,q_*(a^{*}) \qquad (②)$$</div></li>
+<li><b>Combine.</b> Put (②) into \(L_T\) and collect the terms for each arm (Law 1):
+<div class="eq">$$\begin{aligned}L_T &= \sum_{a} \mathbb{E}[N_T(a)]\,q_*(a^{*}) - \sum_{a} \mathbb{E}[N_T(a)]\,q_*(a)\\ &= \sum_{a} \mathbb{E}[N_T(a)]\,\big(q_*(a^{*}) - q_*(a)\big)\\ &= \sum_{a} \mathbb{E}[N_T(a)]\,\Delta(a) \qquad ∎\end{aligned}$$</div></li>
 </ol>
+<div class="tw"><table class="t">
+<tr><th>#</th><th>Law</th><th>Statement</th><th>Used in step</th></tr>
+<tr><td>1</td><td>Linearity of expectation</td><td>\(\mathbb{E}[\sum_i X_i] = \sum_i \mathbb{E}[X_i]\) and \(\mathbb{E}[cX] = c\,\mathbb{E}[X]\), for any random variables, independent or not</td><td>1, 4, 5, 6</td></tr>
+<tr><td>2</td><td>Law of total expectation</td><td>If the events \(B_a\) are disjoint and cover every outcome, \(\mathbb{E}[X] = \sum_a \mathbb{E}[X \mid B_a]\,P(B_a)\)</td><td>2, with \(B_a = \{A_t = a\}\)</td></tr>
+<tr><td>3</td><td>Bandit (stationarity) assumption</td><td>Given \(A_t = a\), the reward is drawn from arm \(a\)'s fixed distribution, so \(\mathbb{E}[R_t \mid A_t = a] = q_*(a)\) for every \(t\) and every history</td><td>2</td></tr>
+<tr><td>4</td><td>Swapping finite sums</td><td>\(\sum_t \sum_a x_{ta} = \sum_a \sum_t x_{ta}\)</td><td>3</td></tr>
+<tr><td>5</td><td>Expectation of an indicator</td><td>\(\mathbb{E}[\mathbb{1}[B]] = P(B)\)</td><td>4</td></tr>
+<tr><td>6</td><td>Counts add up to \(T\)</td><td>\(\sum_a \mathbb{1}[A_t = a] = 1\) for each \(t\), so \(\sum_a N_T(a) = T\)</td><td>5</td></tr>
+<tr><td>7</td><td>Expectation of a constant</td><td>\(\mathbb{E}[c] = c\)</td><td>5</td></tr>
+</table></div>
+<p>Only Law 3 is about bandits; the rest is standard probability. The proof never needs independence across steps, so it holds for any strategy, including those (greedy, UCB) whose choices depend on past rewards. Since every \(\Delta(a) \ge 0\) and \(\Delta(a^{*}) = 0\), regret is never negative and the best arm adds nothing to it.</p>
 
 <h3>Intuition</h3>
 <p>Regret is like a bill. Each pull of arm \(a\) adds \(\Delta(a)\) to it. Pulling the best arm is free, pulling Hill costs 0.5, pulling Highway costs only 0.1. A good strategy keeps the bill small by <b>quickly</b> cutting down pulls of high-gap arms. It can afford to take longer to tell apart arms that are nearly as good (Highway vs. Market).</p>
