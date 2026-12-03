@@ -99,8 +99,25 @@ li{margin:5px 0}
 .call.bg{background:#fbf6e9;border-color:#efe1b8}.call.bg>b:first-child{color:#946500}
 .call.warn{background:#fdf0ea;border-color:#f6d3c2}.call.warn>b:first-child{color:#c24b1a}
 .call.note>b:first-child{color:var(--ink2)}
-.call.proof{background:#f4f6f9;border-color:#d9dfe7;border-left:4px solid #3d4f66}.call.proof>b:first-child{color:#3d4f66}
-@media(max-width:720px){.call.proof{padding:12px 10px}.call.proof ol{padding-left:1.2em}.call.proof .eq{padding:4px 0;border:0;background:none;box-shadow:none}.call.proof .katex-display{font-size:.84em}}
+details.proof{background:#f6f7fa;border:1px solid #dde2ea;border-left:4px solid #3d4f66;border-radius:10px;padding:0;margin:20px 0;overflow:hidden;box-shadow:0 1px 2px rgba(30,40,60,.05)}
+details.proof>summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:12px 46px 12px 16px;position:relative;cursor:pointer;user-select:none;font:inherit;transition:background .15s}
+details.proof>summary::-webkit-details-marker{display:none}
+details.proof>summary::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;border-right:2px solid #3d4f66;border-bottom:2px solid #3d4f66;transform:translateY(-70%) rotate(45deg);transition:transform .2s ease}
+details.proof[open]>summary::after{transform:translateY(-25%) rotate(-135deg)}
+details.proof>summary:hover{background:#edf0f5}
+details.proof>summary:focus-visible{outline:2px solid #3d4f66;outline-offset:-2px}
+details.proof[open]>summary{border-bottom:1px solid #dde2ea;background:#eef1f6}
+.pf-tag{font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#3d4f66;padding:5px 8px;border-radius:5px}
+.pf-what{color:var(--ink,#1a1a1a)}
+.pf-hint{margin-left:auto;font:500 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;color:#6b7686}
+details.proof>summary:hover .pf-hint::after{content:" · click to open"}
+details.proof[open]>summary:hover .pf-hint::after{content:" · click to close"}
+.pf-body{padding:6px 18px 16px}
+details.proof[open] .pf-body{animation:pfin .25s ease}
+@keyframes pfin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+details.proof .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%}
+@media(max-width:720px){details.proof>summary{padding:11px 40px 11px 12px}.pf-hint{margin-left:0;width:100%}.pf-body{padding:4px 10px 12px}.pf-body ol{padding-left:1.2em}.pf-body .eq{padding:4px 0;border:0;background:none;box-shadow:none}.pf-body .katex-display{font-size:.84em}}
+@media print{details.proof .pf-body{display:block}}
 .call.ex{background:var(--paper)}.call.ex>b:first-child{color:var(--ink2)}
 
 /* ---------- tables ---------- */
@@ -511,7 +528,9 @@ table.t td .katex{font-size:1em}
 <div class="eq">$$L_T \;=\; T\,q_*(a^{*}) \;-\; \mathbb{E}\Big[\sum_{t=1}^{T} R_t\Big]$$<div class="where">\(T\,q_*(a^{*})\) is the expected total of an imaginary agent that <b>already knew</b> the best arm and pulled it every time. \(\mathbb{E}[\sum_t R_t]\) is the expected total of our strategy; it is an expectation because both the rewards and (for many strategies) the choices are random. \(L_T\) is the reward lost by not knowing \(q_*\). Lower is better, and \(L_T = 0\) only if the strategy always picks \(a^{*}\).</div></div>
 <p><b>A friendlier form.</b> Let \(N_T(a)\) be the number of times arm \(a\) was chosen in the first \(T\) steps, so \(\sum_a N_T(a) = T\). Then</p>
 <div class="eq">$$L_T \;=\; \sum_{a} \mathbb{E}\big[N_T(a)\big]\,\Delta(a)$$<div class="where">Regret is the expected number of pulls of each arm, times what each of those pulls costs.</div></div>
-<div class="call proof"><b>Proof</b>
+<details class="proof">
+<summary><span class="pf-tag">Proof</span><span class="pf-what">Why \(L_T = \sum_a \mathbb{E}[N_T(a)]\,\Delta(a)\)</span><span class="pf-hint">6 steps · 7 laws</span></summary>
+<div class="pf-body">
 <p>We start from the definition of \(L_T\) and rewrite \(\mathbb{E}[\sum_t R_t]\) and \(T\,q_*(a^{*})\) until both are sums over arms. Each step names the law it uses; the laws are listed in the table below.</p>
 <ol>
 <li><b>Split the total by time</b> (Law 1, linearity):
@@ -544,7 +563,8 @@ So \(\mathbb{E}[N_T(a)] = \sum_t P(A_t = a)\). Putting this into (①) gives \(\
 <tr><td>7</td><td>Expectation of a constant</td><td>\(\mathbb{E}[c] = c\)</td><td>5</td></tr>
 </table></div>
 </div>
-<p>Only Law 3 is about bandits; the rest is standard probability. The proof never needs independence across steps, so it holds for any strategy, including those (greedy, UCB) whose choices depend on past rewards. Since every \(\Delta(a) \ge 0\) and \(\Delta(a^{*}) = 0\), regret is never negative and the best arm adds nothing to it.</p>
+</details>
+<p>Only one fact in the proof is about bandits: once the arm is chosen, its reward comes from that arm's fixed distribution. The rest is standard probability. The proof never needs independence across steps, so it holds for any strategy, including those (greedy, UCB) whose choices depend on past rewards. Since every \(\Delta(a) \ge 0\) and \(\Delta(a^{*}) = 0\), regret is never negative and the best arm adds nothing to it.</p>
 
 <h3>Intuition</h3>
 <p>Regret is like a bill. Each pull of arm \(a\) adds \(\Delta(a)\) to it. Pulling the best arm is free, pulling Hill costs 0.5, pulling Highway costs only 0.1. A good strategy keeps the bill small by <b>quickly</b> cutting down pulls of high-gap arms. It can afford to take longer to tell apart arms that are nearly as good (Highway vs. Market).</p>

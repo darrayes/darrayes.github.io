@@ -99,8 +99,25 @@ li{margin:5px 0}
 .call.bg{background:#fbf6e9;border-color:#efe1b8}.call.bg>b:first-child{color:#946500}
 .call.warn{background:#fdf0ea;border-color:#f6d3c2}.call.warn>b:first-child{color:#c24b1a}
 .call.note>b:first-child{color:var(--ink2)}
-.call.proof{background:#f4f6f9;border-color:#d9dfe7;border-left:4px solid #3d4f66}.call.proof>b:first-child{color:#3d4f66}
-@media(max-width:720px){.call.proof{padding:12px 10px}.call.proof ol{padding-left:1.2em}.call.proof .eq{padding:4px 0;border:0;background:none;box-shadow:none}.call.proof .katex-display{font-size:.84em}}
+details.proof{background:#f6f7fa;border:1px solid #dde2ea;border-left:4px solid #3d4f66;border-radius:10px;padding:0;margin:20px 0;overflow:hidden;box-shadow:0 1px 2px rgba(30,40,60,.05)}
+details.proof>summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:12px 46px 12px 16px;position:relative;cursor:pointer;user-select:none;font:inherit;transition:background .15s}
+details.proof>summary::-webkit-details-marker{display:none}
+details.proof>summary::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;border-right:2px solid #3d4f66;border-bottom:2px solid #3d4f66;transform:translateY(-70%) rotate(45deg);transition:transform .2s ease}
+details.proof[open]>summary::after{transform:translateY(-25%) rotate(-135deg)}
+details.proof>summary:hover{background:#edf0f5}
+details.proof>summary:focus-visible{outline:2px solid #3d4f66;outline-offset:-2px}
+details.proof[open]>summary{border-bottom:1px solid #dde2ea;background:#eef1f6}
+.pf-tag{font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#3d4f66;padding:5px 8px;border-radius:5px}
+.pf-what{color:var(--ink,#1a1a1a)}
+.pf-hint{margin-left:auto;font:500 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;color:#6b7686}
+details.proof>summary:hover .pf-hint::after{content:" · click to open"}
+details.proof[open]>summary:hover .pf-hint::after{content:" · click to close"}
+.pf-body{padding:6px 18px 16px}
+details.proof[open] .pf-body{animation:pfin .25s ease}
+@keyframes pfin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+details.proof .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%}
+@media(max-width:720px){details.proof>summary{padding:11px 40px 11px 12px}.pf-hint{margin-left:0;width:100%}.pf-body{padding:4px 10px 12px}.pf-body ol{padding-left:1.2em}.pf-body .eq{padding:4px 0;border:0;background:none;box-shadow:none}.pf-body .katex-display{font-size:.84em}}
+@media print{details.proof .pf-body{display:block}}
 .call.ex{background:var(--paper)}.call.ex>b:first-child{color:var(--ink2)}
 
 /* ---------- tables ---------- */
