@@ -77,7 +77,8 @@ function tocChrome(){
   const links=[...list.querySelectorAll("a")],groups=[...list.querySelectorAll(".pgroup")];
   const KEY="toc-collapsed:"+location.pathname;let saved=[];
   try{saved=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){}
-  groups.forEach((g,i)=>{if(saved.includes(i))g.classList.add("closed");
+  const fresh=localStorage.getItem(KEY)===null;
+  groups.forEach((g,i)=>{if(saved.includes(i)||(fresh&&g.classList.contains("elsewhere")))g.classList.add("closed");
     g.querySelector(".ptitle").onclick=()=>{g.classList.toggle("closed");
       try{localStorage.setItem(KEY,JSON.stringify(groups.map((x,j)=>x.classList.contains("closed")?j:-1).filter(j=>j>=0)));}catch(e){}};});
   document.getElementById("tocq").oninput=e=>{const q=e.target.value.toLowerCase();
@@ -112,7 +113,7 @@ function xrefPreviews(){
   let timer=null, cur=null;
   function content(a){
     if(a.dataset.xo){const o=OLDS[a.dataset.xo]; if(!o) return null;
-      return `<div class="xk">${a.textContent} · ${o.n||"Transformers notes"}</div><div class="xt">${o.t}</div><div class="xp">${o.p}</div><div class="xh">Opens the earlier notes</div>`;}
+      return `<div class="xk">${a.textContent} · ${o.n||"Transformers notes"}</div><div class="xt">${o.t}</div><div class="xp">${o.p}</div><div class="xh">${o.h||"Opens the earlier notes"}</div>`;}
     const t=document.getElementById(a.getAttribute("href").slice(1)); if(!t) return null;
     if(t.tagName==="FIGURE"){const fc=t.querySelector("figcaption"); if(!fc) return null;
       const c=fc.cloneNode(true); c.querySelectorAll(".chip").forEach(x=>x.remove());
