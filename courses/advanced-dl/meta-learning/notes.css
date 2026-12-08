@@ -299,3 +299,4 @@ a.xref{text-decoration-style:dotted;text-underline-offset:3px}
 .abstract p{margin:10px 0;font-size:16.5px;line-height:1.65;color:var(--ink)}
 .rm-bt{font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
 .rm-later .rm-node,.rm-later .rm-lab{opacity:.5}
+.demo .ctrl button.on{background:var(--ink);color:#fff;border-color:var(--ink)}

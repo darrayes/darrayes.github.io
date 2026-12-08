@@ -55,4 +55,52 @@
     el.querySelector("button[data-q]").onclick = () => { q = [3, 2.5]; render(); };
     render();
   };
+  /* §2 learning from past tasks: pick a feature, step through tasks, tally mistakes, apply to the Hangul task */
+  FIG.pasttasks = el => {
+    const SP = {"wild boar": [[0.5, 0.4], [0.7, 0.9]], "red fox": [[1.4, 0.6], [1.6, 2.9]], "black bear": [[2.1, 2.2], [2.3, 3.1]],
+                "common deer": [[2.9, 2.4], [3.1, 0.7]], "leopard": [[3.7, 0.8], [3.9, 2.6]]};
+    const TK = [["black bear", "leopard"], ["leopard", "red fox"], ["wild boar", "black bear"], ["common deer", "red fox"]];
+    let j = 0, step = 0;   // step 0..3 = past task, 4 = Hangul task
+    el.innerHTML = `<div class="ctrl"><span>trust feature</span><button type="button" data-j="0">x₁ (shape)</button><button type="button" data-j="1">x₂ (coat color)</button></div>
+      <div class="ctrl"><button type="button" data-s="-1">◀ previous</button><span class="stp"></span><button type="button" data-s="1">next ▶</button><button type="button" data-s="9">apply to the Hangul task</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const viz = el.querySelector(".viz"), ro = el.querySelector(".readout"), stp = el.querySelector(".stp");
+    const W = 360, H = 290, L = 34, T = 14, PW = 310, PH = 240, xm = 4.5, ym = 3.5;
+    const X = v => L + v / xm * PW, Y = v => T + PH - v / ym * PH;
+    const learn = (a, b) => { const ta = SP[a][0][j], tb = SP[b][0][j], thr = (ta + tb) / 2; return [thr, ta > thr ? 1 : -1]; };
+    const errs = (a, b) => { const [thr, side] = learn(a, b); return [Math.sign(SP[a][1][j] - thr) !== side, Math.sign(SP[b][1][j] - thr) === side]; };
+    function render() {
+      let s = `<rect x="${L}" y="${T}" width="${PW}" height="${PH}" fill="#fff" stroke="${C.line}"/>`;
+      for (let v = 0; v <= 4; v++) s += `<text x="${X(v)}" y="${Y(0) + 14}" text-anchor="middle" class="xs">${v}</text>`;
+      for (let v = 0; v <= 3; v++) s += `<text x="${X(0) - 7}" y="${Y(v) + 4}" text-anchor="end" class="xs">${v}</text>`;
+      s += `<text x="${X(xm)}" y="${Y(0) + 28}" text-anchor="end" class="xs">x₁ (shape) →</text><text x="4" y="${T + 10}" class="xs">↑ x₂</text>`;
+      const line = thr => j === 0 ? `<line x1="${X(thr)}" y1="${Y(0)}" x2="${X(thr)}" y2="${Y(ym)}" stroke="${C.ink}" stroke-width="2.2"/>`
+                                   : `<line x1="${X(0)}" y1="${Y(thr)}" x2="${X(xm)}" y2="${Y(thr)}" stroke="${C.ink}" stroke-width="2.2"/>`;
+      const mark = (p, col, filled, lab, bad) => (bad ? `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="13" fill="none" stroke="#d62d2d" stroke-width="2.4"/>` : "") +
+        `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="${filled ? col : "#fff"}" stroke="${col}" stroke-width="2.4"/>` + (p[0] > 2.8 ? `<text x="${X(p[0]) - 12}" y="${Y(p[1]) + 4}" text-anchor="end" class="xs b">${lab}</text>` : `<text x="${X(p[0]) + 12}" y="${Y(p[1]) + 4}" class="xs b">${lab}</text>`);
+      let tally = 0, rows = "";
+      TK.forEach(([a, b], i) => { const e = errs(a, b), n = +e[0] + +e[1]; if (i < Math.min(step + 1, 4)) tally += n;
+        rows += `<tr style="${i === step ? "font-weight:700" : (i > step ? "opacity:.4" : "")}"><td>${i + 1}. ${a} vs ${b}</td><td style="text-align:right">${i <= step ? n : "–"}</td></tr>`; });
+      if (step < 4) {
+        const [a, b] = TK[step], [thr] = learn(a, b), e = errs(a, b);
+        s += line(thr);
+        s += mark(SP[a][0], C.k, true, a, false) + mark(SP[a][1], C.k, false, a, e[0]);
+        s += mark(SP[b][0], C.q, true, b, false) + mark(SP[b][1], C.q, false, b, e[1]);
+        stp.textContent = `past task ${step + 1} of 4`;
+        ro.innerHTML = `<b>trust ${j ? "x₂" : "x₁"}</b>: boundary ${j ? "x₂" : "x₁"} = ${fmt(thr, 3)}<br>mistakes on check photos: <b>${+e[0] + +e[1]}</b><br><span style="color:var(--muted)">● learn photo · ○ check photo · red ring = mistake</span><br><br><table style="font-size:12.5px">${rows}<tr><td><b>total so far</b></td><td style="text-align:right"><b>${tally}</b></td></tr></table>`;
+      } else {
+        const h = [1, 2], d = [3, 1], q = [3, 2.5], thr = (h[j] + d[j]) / 2, side = h[j] > thr ? 1 : -1, vq = Math.sign(q[j] - thr) === side ? "Hangul" : "common deer";
+        s += line(thr) + mark(h, C.k, true, "h Hangul", false) + mark(d, C.q, true, "d deer", false);
+        s += `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="10" fill="#fff" stroke="${C.ink}" stroke-width="2.4"/><text x="${X(q[0])}" y="${Y(q[1]) + 4}" text-anchor="middle" class="xs b">q</text><text x="${X(q[0]) + 14}" y="${Y(q[1]) + 4}" class="xs b">→ ${vq}</text>`;
+        stp.textContent = "the new task";
+        const tot = TK.reduce((t, [a, b]) => { const e = errs(a, b); return t + +e[0] + +e[1]; }, 0);
+        ro.innerHTML = `<b>Hangul vs common deer</b>, trusting ${j ? "x₂" : "x₁"}<br>boundary ${j ? "x₂" : "x₁"} = ${fmt(thr, 3)}${j ? " (classifier B of §1)" : " (classifier A of §1)"}<br>q → <b>${vq}</b><br><br>this feature made <b>${tot}</b> of 8 mistakes on past tasks<br>${tot === 0 ? "→ experience supports this choice" : "→ experience warns against this choice"}`;
+      }
+      viz.innerHTML = svg(W, H, s);
+      el.querySelectorAll("button[data-j]").forEach(b => b.classList.toggle("on", +b.dataset.j === j));
+    }
+    el.querySelectorAll("button[data-j]").forEach(b => b.onclick = () => { j = +b.dataset.j; render(); });
+    el.querySelectorAll("button[data-s]").forEach(b => b.onclick = () => { const k = +b.dataset.s; step = k === 9 ? 4 : Math.max(0, Math.min(4, step + k)); render(); });
+    render();
+  };
 })();
