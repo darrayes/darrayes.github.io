@@ -196,7 +196,7 @@
     const cls = [["Hangul", [1, 0, 0, 0]], ["snow leopard", [0, 1, 1, 0]], ["golden jackal", [0, 0, 1, 0]]];
     let p = [0.8, 0.3, 0.2, 0.1];
     el.innerHTML = `<div class="ctrl" style="flex-direction:column;align-items:stretch;max-width:420px;margin:0 auto">` +
-      attr.map((a, k) => `<label style="display:flex;justify-content:space-between;gap:10px">p(${a}) <input type="range" min="0" max="1" step="0.05" value="${p[k]}" data-k="${k}"><output data-o="${k}"></output></label>`).join("") +
+      attr.map((a, k) => `<label style="display:flex;justify-content:space-between;gap:10px">â(${a}) <input type="range" min="0" max="1" step="0.05" value="${p[k]}" data-k="${k}"><output data-o="${k}"></output></label>`).join("") +
       `<div><button type="button" data-r="1">reset to the worked example</button></div></div><div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
     const viz = el.querySelector(".viz"), ro = el.querySelector(".readout");
     function render() {
@@ -214,6 +214,79 @@
     }
     el.querySelectorAll("input").forEach(i => i.oninput = () => { p[+i.dataset.k] = +i.value; render(); });
     el.querySelector("[data-r]").onclick = () => { p = [0.8, 0.3, 0.2, 0.1]; el.querySelectorAll("input").forEach(i => i.value = p[+i.dataset.k]); render(); };
+    render();
+  };
+  /* drag helper: el = container with an svg; onMove(x, y) in data coordinates */
+  const dragger = (viz, W, L, T, PW, PH, xm, ym) => (g, onMove) => g.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const move = ev => { const r = viz.querySelector("svg").getBoundingClientRect(), k = W / r.width;
+      onMove(Math.min(xm, Math.max(0, ((ev.clientX - r.left) * k - L) / PW * xm)), Math.min(ym, Math.max(0, (T + PH - (ev.clientY - r.top) * k) / PH * ym))); };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+  const T2S = [[[1, 2], [1.1, 0.8]], [[3, 1], [2.9, 2.4]], [[3.7, 0.8], [3.9, 2.6]]], T2N = ["Hangul", "common deer", "leopard"];
+
+  /* §14 matching network: attention over the support set (cosine of centred embeddings) */
+  FIG.matchlab = el => {
+    const M = [2.18, 1.835]; let q = [0.9, 3.0], scale = 1;
+    el.innerHTML = `<div class="ctrl"><span>scale on cosines</span><button type="button" data-s="1">1 (as in the paper)</button><button type="button" data-s="4">4</button><button type="button" data-q="1">reset query</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const viz = el.querySelector(".viz"), ro = el.querySelector(".readout");
+    const W = 360, H = 290, L = 34, T = 14, PW = 310, PH = 240, xm = 4.5, ym = 3.5, drag = dragger(viz, W, L, T, PW, PH, xm, ym);
+    const sup = []; T2S.forEach((ps, k) => ps.forEach(p => sup.push([k, p])));
+    const f = p => [p[0] - M[0], p[1] - M[1]], cos = (a, b) => (a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b);
+    function render() {
+      let [s, X, Y] = plane(W, H, L, T, PW, PH, xm, ym);
+      const sims = sup.map(([, p]) => cos(f(q), f(p))), a = softmax(sims.map(v => scale * v)), pr = [0, 0, 0];
+      sup.forEach(([k], i) => pr[k] += a[i]);
+      s += `<circle cx="${X(M[0])}" cy="${Y(M[1])}" r="4" fill="${C.ink2}"/><text x="${X(M[0]) + 6}" y="${Y(M[1]) + 14}" class="xs">m (center)</text>`;
+      sup.forEach(([k, p]) => s += `<line x1="${X(M[0])}" y1="${Y(M[1])}" x2="${X(p[0])}" y2="${Y(p[1])}" stroke="${LABC[k]}" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>`);
+      s += `<line x1="${X(M[0])}" y1="${Y(M[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="${C.ink}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      sup.forEach(([k, p], i) => s += `<line x1="${X(q[0])}" y1="${Y(q[1])}" x2="${X(p[0])}" y2="${Y(p[1])}" stroke="${LABC[k]}" stroke-width="${(0.5 + 14 * a[i]).toFixed(2)}" opacity=".55"/>`);
+      sup.forEach(([k, p], i) => s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="${LABC[k]}" stroke="#fff" stroke-width="2"/>`);
+      s += `<g style="cursor:grab" class="qd"><circle cx="${X(q[0])}" cy="${Y(q[1])}" r="11" fill="#fff" stroke="${C.ink}" stroke-width="2.4"/><text x="${X(q[0])}" y="${Y(q[1]) + 4}" text-anchor="middle" class="xs b">q</text></g>`;
+      viz.innerHTML = svg(W, H, s);
+      const best = pr.indexOf(Math.max(...pr));
+      ro.innerHTML = `query (${fmt(q[0], 2)}, ${fmt(q[1], 2)}), scale ${scale}<br><table style="font-size:12.5px"><tr><th>i</th><th>label</th><th>cos</th><th>weight</th></tr>` +
+        sup.map(([k], i) => `<tr><td>${i + 1}</td><td style="color:${LABC[k]}">${k + 1}</td><td style="text-align:right">${fmt(sims[i], 3)}</td><td style="text-align:right">${fmt(a[i], 3)}</td></tr>`).join("") + `</table><br>` +
+        T2N.map((n, k) => `${k === best ? "<b>" : ""}p(${n}) = ${fmt(pr[k], 3)}${k === best ? "</b>" : ""}`).join("<br>");
+      el.querySelectorAll("button[data-s]").forEach(b => b.classList.toggle("on", +b.dataset.s === scale));
+      drag(viz.querySelector(".qd"), (x, y) => { q = [x, y]; render(); });
+    }
+    el.querySelectorAll("button[data-s]").forEach(b => b.onclick = () => { scale = +b.dataset.s; render(); });
+    el.querySelector("button[data-q]").onclick = () => { q = [0.9, 3.0]; render(); };
+    render();
+  };
+
+  /* §17 prototype lab: draggable support photos, prototypes, nearest-prototype regions, query probabilities */
+  FIG.protolab = el => {
+    let S = T2S.map(ps => ps.map(p => p.slice())), q = [0.9, 3.0], lam = 1;
+    el.innerHTML = `<div class="ctrl"><label>λ <input type="range" min="0" max="1.5" step="0.05" value="1"></label><output></output><button type="button" data-r="1">reset</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const viz = el.querySelector(".viz"), ro = el.querySelector(".readout"), sl = el.querySelector("input"), out = el.querySelector("output");
+    const W = 360, H = 290, L = 34, T = 14, PW = 310, PH = 240, xm = 4.5, ym = 3.5, drag = dragger(viz, W, L, T, PW, PH, xm, ym);
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (lam * (a[1] - b[1])) ** 2;
+    function render() {
+      let [s, X, Y] = plane(W, H, L, T, PW, PH, xm, ym);
+      const C3 = S.map(ps => [(ps[0][0] + ps[1][0]) / 2, (ps[0][1] + ps[1][1]) / 2]);
+      const near = p => { let b = 0, bd = Infinity; C3.forEach((c, k) => { const v = d2(p, c); if (v < bd) { bd = v; b = k; } }); return b; };
+      const n = 60, m = 48; let g = "";
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) g += `<rect x="${X(i / n * xm)}" y="${Y((j + 1) / m * ym)}" width="${PW / n + .3}" height="${PH / m + .3}" fill="${LABC[near([(i + .5) / n * xm, (j + .5) / m * ym])]}"/>`;
+      s += `<g opacity=".14" shape-rendering="crispEdges">${g}</g>`;
+      C3.forEach((c, k) => S[k].forEach(p => s += `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(c[0])}" y2="${Y(c[1])}" stroke="${LABC[k]}" stroke-width="1" stroke-dasharray="3 3"/>`));
+      S.forEach((ps, k) => ps.forEach((p, j) => s += `<circle class="sd" data-k="${k}" data-j="${j}" style="cursor:grab" cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="${LABC[k]}" stroke="#fff" stroke-width="2"/>`));
+      C3.forEach((c, k) => { const x = X(c[0]), y = Y(c[1]), pts = [...Array(10)].map((_, i) => { const r = i % 2 ? 4.5 : 11, t = Math.PI / 5 * i - Math.PI / 2; return `${(x + r * Math.cos(t)).toFixed(1)},${(y + r * Math.sin(t)).toFixed(1)}`; }).join(" ");
+        s += `<polygon points="${pts}" fill="${LABC[k]}" stroke="${C.ink}" stroke-width="1.2"/>`; });
+      s += `<g style="cursor:grab" class="qd"><circle cx="${X(q[0])}" cy="${Y(q[1])}" r="11" fill="#fff" stroke="${C.ink}" stroke-width="2.4"/><text x="${X(q[0])}" y="${Y(q[1]) + 4}" text-anchor="middle" class="xs b">q</text></g>`;
+      viz.innerHTML = svg(W, H, s); out.textContent = fmt(lam, 2);
+      const ds = C3.map(c => d2(q, c)), pr = softmax(ds.map(v => -v)), best = pr.indexOf(Math.max(...pr));
+      ro.innerHTML = `embedding (x₁, ${fmt(lam, 2)}·x₂)<br><br>` + T2N.map((nm, k) => `<span style="color:${LABC[k]}">★</span> ${nm}: c = (${fmt(C3[k][0], 3)}, ${fmt(C3[k][1], 3)})<br>&nbsp;&nbsp;d² = ${fmt(ds[k], 3)}, ${k === best ? "<b>" : ""}p = ${fmt(pr[k], 3)}${k === best ? "</b>" : ""}`).join("<br>") +
+        `<br><br>loss if q is a Hangul: −ln p₁ = <b>${fmt(-Math.log(pr[0]), 3)}</b>`;
+      drag(viz.querySelector(".qd"), (x, y) => { q = [x, y]; render(); });
+      viz.querySelectorAll(".sd").forEach(c => drag(c, (x, y) => { S[+c.dataset.k][+c.dataset.j] = [x, y]; render(); }));
+    }
+    sl.oninput = () => { lam = +sl.value; render(); };
+    el.querySelector("[data-r]").onclick = () => { S = T2S.map(ps => ps.map(p => p.slice())); q = [0.9, 3.0]; lam = 1; sl.value = 1; render(); };
     render();
   };
 })();
