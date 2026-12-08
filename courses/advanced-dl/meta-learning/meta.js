@@ -103,4 +103,117 @@
     el.querySelectorAll("button[data-s]").forEach(b => b.onclick = () => { const k = +b.dataset.s; step = k === 9 ? 4 : Math.max(0, Math.min(4, step + k)); render(); });
     render();
   };
+  const POOL = {"wild boar": [[0.5, 0.4], [0.7, 0.9], [0.6, 2.7], [0.4, 1.6]], "red fox": [[1.4, 0.6], [1.6, 2.9], [1.5, 1.8], [1.3, 3.2]],
+    "black bear": [[2.1, 2.2], [2.3, 3.1], [2.2, 0.6], [2.0, 1.4]], "common deer": [[2.9, 2.4], [3.1, 0.7], [3.0, 1.0], [3.0, 3.1]],
+    "leopard": [[3.7, 0.8], [3.9, 2.6], [3.8, 1.7], [3.6, 3.0]]};
+  const LABC = [C.k, C.q, C.v, C.dec, C.ffn];
+  const plane = (W, H, L, T, PW, PH, xm, ym) => {
+    const X = v => L + v / xm * PW, Y = v => T + PH - v / ym * PH;
+    let s = `<rect x="${L}" y="${T}" width="${PW}" height="${PH}" fill="#fff" stroke="${C.line}"/>`;
+    for (let v = 0; v <= 4; v++) s += `<text x="${X(v)}" y="${Y(0) + 14}" text-anchor="middle" class="xs">${v}</text>`;
+    for (let v = 0; v <= 3; v++) s += `<text x="${X(0) - 7}" y="${Y(v) + 4}" text-anchor="end" class="xs">${v}</text>`;
+    s += `<text x="${X(xm)}" y="${Y(0) + 28}" text-anchor="end" class="xs">x₁ (shape) →</text><text x="4" y="${T + 10}" class="xs">↑ x₂</text>`;
+    return [s, X, Y];
+  };
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  /* §4 episode sampler */
+  FIG.episodes = el => {
+    let N = 3, K = 1, nq = 1, ep = null, count = 0;
+    el.innerHTML = `<div class="ctrl sl"><label>N <input type="range" min="2" max="5" value="3" data-k="N"></label><output data-o="N"></output>
+      <label>K <input type="range" min="1" max="3" value="1" data-k="K"></label><output data-o="K"></output>
+      <label>n<sub>q</sub> <input type="range" min="1" max="3" value="1" data-k="nq"></label><output data-o="nq"></output>
+      <button type="button" data-go="1">sample an episode</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const viz = el.querySelector(".viz"), ro = el.querySelector(".readout");
+    function sample() {
+      const cls = shuffle(Object.keys(POOL)).slice(0, N);
+      ep = cls.map(c => { const ph = shuffle([0, 1, 2, 3]); return { c, S: ph.slice(0, K), Q: ph.slice(K, K + nq) }; }); count++;
+    }
+    function render() {
+      if (K + nq > 4) { nq = 4 - K; el.querySelector('[data-k="nq"]').value = nq; }
+      el.querySelectorAll("output").forEach(o => o.textContent = { N, K, nq }[o.dataset.o]);
+      let [s, X, Y] = plane(360, 290, 34, 14, 310, 240, 4.5, 3.5);
+      let leg = "";
+      if (ep) ep.forEach((e, i) => {
+        const col = LABC[i];
+        e.S.forEach(k => { const p = POOL[e.c][k]; s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="${col}" stroke="${col}" stroke-width="2.4"/>`; });
+        e.Q.forEach(k => { const p = POOL[e.c][k]; s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#fff" stroke="${col}" stroke-width="2.4"/>`; });
+        leg += `<span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${col};margin-right:5px"></span><b>${i + 1}</b> = ${e.c}<br>`;
+      });
+      viz.innerHTML = svg(360, 290, s);
+      ro.innerHTML = `<b>${N}-way ${K}-shot</b>, ${nq} quer${nq > 1 ? "ies" : "y"} per class<br>|S| = N·K = <b>${N * K}</b><br>|Q| = N·n<sub>q</sub> = <b>${N * nq}</b><br>photos used: N(K + n<sub>q</sub>) = <b>${N * (K + nq)}</b><br>chance accuracy: 1/N = <b>${fmt(100 / N, 1)}%</b><br><br>` +
+        (ep ? `episode #${count}: labels this time<br>${leg}<span style="color:var(--muted)">● support · ○ query</span>` : `press <b>sample an episode</b>`);
+    }
+    el.querySelectorAll("input").forEach(i => i.oninput = () => { const v = +i.value; if (i.dataset.k === "N") N = v; if (i.dataset.k === "K") K = v; if (i.dataset.k === "nq") nq = v; if (K + nq > 4) { if (i.dataset.k === "K") nq = 4 - K; else { K = 4 - nq; el.querySelector('[data-k="K"]').value = K; } } ep = null; render(); });
+    el.querySelector("[data-go]").onclick = () => { sample(); render(); };
+    render();
+  };
+
+  /* §7 nearest-neighbor lab: 3-way 1-shot Hangul task, embedding weight lambda on x2 */
+  FIG.nnlab = el => {
+    const sup = [["Hangul", [1, 2]], ["common deer", [3, 1]], ["leopard", [3.7, 0.8]]];
+    let lam = 1, q = [3, 2.5];
+    el.innerHTML = `<div class="ctrl"><label>λ (trust in coat color) <input type="range" min="0" max="2" step="0.05" value="1"></label><output></output>
+      <button type="button" data-l="1">λ = 1</button><button type="button" data-l="0.2">λ = 0.2</button><button type="button" data-q="1">reset query</button></div>
+      <div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const viz = el.querySelector(".viz"), ro = el.querySelector(".readout"), sl = el.querySelector("input"), out = el.querySelector("output");
+    const W = 360, H = 290, L = 34, T = 14, PW = 310, PH = 240, xm = 4.5, ym = 3.5;
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (lam * (a[1] - b[1])) ** 2;
+    const lab = p => { let b = 0, bd = Infinity; sup.forEach(([, s], i) => { const v = d2(p, s); if (v < bd) { bd = v; b = i; } }); return b; };
+    function render() {
+      let [s, X, Y] = plane(W, H, L, T, PW, PH, xm, ym);
+      const n = 60, m = 48; let g = "";
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+        const px = (i + .5) / n * xm, py = (j + .5) / m * ym;
+        g += `<rect x="${X(i / n * xm)}" y="${Y((j + 1) / m * ym)}" width="${PW / n + .3}" height="${PH / m + .3}" fill="${LABC[lab([px, py])]}"/>`;
+      }
+      s = s.replace("</text>", "</text>") + `<g opacity=".15" shape-rendering="crispEdges">${g}</g>`;
+      const k = lab(q);
+      sup.forEach(([nm, p], i) => { s += `<line x1="${X(q[0])}" y1="${Y(q[1])}" x2="${X(p[0])}" y2="${Y(p[1])}" stroke="${LABC[i]}" stroke-width="${i === k ? 2.4 : 1}" stroke-dasharray="${i === k ? "" : "4 3"}"/>`; });
+      sup.forEach(([nm, p], i) => { s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="8" fill="${LABC[i]}" stroke="#fff" stroke-width="2"/><text x="${X(p[0]) + (i === 1 ? -12 : 12)}" y="${Y(p[1]) + (i === 1 ? 4 : i === 2 ? 14 : 4)}" text-anchor="${i === 1 ? "end" : "start"}" class="xs b">${nm}</text>`; });
+      s += `<g style="cursor:grab" class="qdrag"><circle cx="${X(q[0])}" cy="${Y(q[1])}" r="11" fill="#fff" stroke="${C.ink}" stroke-width="2.4"/><text x="${X(q[0])}" y="${Y(q[1]) + 4}" text-anchor="middle" class="xs b">q</text></g>`;
+      viz.innerHTML = svg(W, H, s);
+      out.textContent = fmt(lam, 2);
+      ro.innerHTML = `<b>embedding</b> f(x) = (x₁, ${fmt(lam, 2)}·x₂)<br>query q = (${fmt(q[0], 2)}, ${fmt(q[1], 2)})<br><br>squared distances:<br>` +
+        sup.map(([nm, p], i) => `${i === k ? "<b>" : ""}${nm}: ${fmt(d2(q, p), 4)}${i === k ? " ← nearest</b>" : ""}`).join("<br>") + `<br><br>1-NN label: <b>${sup[k][0]}</b>`;
+      const gq = viz.querySelector(".qdrag");
+      gq.addEventListener("pointerdown", e => { e.preventDefault();
+        const move = ev => { const r = viz.querySelector("svg").getBoundingClientRect(), kk = W / r.width;
+          q = [Math.min(xm, Math.max(0, ((ev.clientX - r.left) * kk - L) / PW * xm)), Math.min(ym, Math.max(0, (T + PH - (ev.clientY - r.top) * kk) / PH * ym))]; render(); };
+        const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+        addEventListener("pointermove", move); addEventListener("pointerup", up); });
+    }
+    sl.oninput = () => { lam = +sl.value; render(); };
+    el.querySelectorAll("button[data-l]").forEach(b => b.onclick = () => { lam = +b.dataset.l; sl.value = lam; render(); });
+    el.querySelector("button[data-q]").onclick = () => { q = [3, 2.5]; render(); };
+    render();
+  };
+
+  /* §8 zero-shot by attributes */
+  FIG.attrlab = el => {
+    const attr = ["antlers", "spotted coat", "long tail", "black coat"];
+    const cls = [["Hangul", [1, 0, 0, 0]], ["snow leopard", [0, 1, 1, 0]], ["golden jackal", [0, 0, 1, 0]]];
+    let p = [0.8, 0.3, 0.2, 0.1];
+    el.innerHTML = `<div class="ctrl" style="flex-direction:column;align-items:stretch;max-width:420px;margin:0 auto">` +
+      attr.map((a, k) => `<label style="display:flex;justify-content:space-between;gap:10px">p(${a}) <input type="range" min="0" max="1" step="0.05" value="${p[k]}" data-k="${k}"><output data-o="${k}"></output></label>`).join("") +
+      `<div><button type="button" data-r="1">reset to the worked example</button></div></div><div class="panel"><div class="viz"></div><div class="readout"></div></div>`;
+    const viz = el.querySelector(".viz"), ro = el.querySelector(".readout");
+    function render() {
+      const sc = cls.map(([, a]) => a.reduce((t, ak, k) => t * (ak ? p[k] : 1 - p[k]), 1)), Z = sc.reduce((a, b) => a + b, 0) || 1;
+      const best = sc.indexOf(Math.max(...sc)), W = 360, H = 200, bw = 70;
+      let s = `<rect width="${W}" height="${H}" fill="${C.soft}" rx="8"/>`;
+      cls.forEach(([nm], i) => { const x = 40 + i * 110, h = sc[i] / Z * 130;
+        s += `<rect x="${x}" y="${160 - h}" width="${bw}" height="${h}" fill="${[C.k, C.q, C.v][i]}" opacity="${i === best ? 1 : .55}"/>`;
+        s += `<text x="${x + bw / 2}" y="${154 - h}" text-anchor="middle" class="xs b">${fmt(sc[i] / Z, 3)}</text><text x="${x + bw / 2}" y="178" text-anchor="middle" class="xs b">${nm}</text>`; });
+      s += `<text x="${W - 10}" y="16" text-anchor="end" class="xs">bars: score ÷ total</text>`;
+      viz.innerHTML = svg(W, H, s);
+      el.querySelectorAll("output").forEach(o => o.textContent = fmt(p[+o.dataset.o], 2));
+      ro.innerHTML = cls.map(([nm, a], i) => `<b>${nm}</b> (${a.join(", ")})<br>` + a.map((ak, k) => fmt(ak ? p[k] : 1 - p[k], 2)).join(" × ") + ` = <b>${fmt(sc[i], 4)}</b>`).join("<br>") +
+        `<br><br>prediction: <b>${cls[best][0]}</b>`;
+    }
+    el.querySelectorAll("input").forEach(i => i.oninput = () => { p[+i.dataset.k] = +i.value; render(); });
+    el.querySelector("[data-r]").onclick = () => { p = [0.8, 0.3, 0.2, 0.1]; el.querySelectorAll("input").forEach(i => i.value = p[+i.dataset.k]); render(); };
+    render();
+  };
 })();
