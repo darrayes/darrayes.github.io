@@ -48,6 +48,15 @@ section.q h2 .num{background:var(--accent);color:#fff;border-radius:6px;padding:
 ol.opts{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}
 ol.opts li{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:8px;background:var(--soft);transition:background .2s}
 .lt{font-weight:700;font-size:14px;color:var(--ink2);min-width:26px}
+a.video{display:grid;grid-template-columns:200px 1fr auto;gap:16px;align-items:center;margin:0 0 16px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);text-decoration:none;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+a.video:hover{border-color:#e62117;box-shadow:0 2px 14px rgba(230,33,23,.1)}
+a.video img{width:200px;height:auto;border-radius:8px;display:block}
+a.video .vt{display:flex;flex-direction:column;gap:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif}
+a.video .vk{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#d62a1e}
+a.video b{font-size:17px}
+a.video .vs{font-size:13.5px;color:var(--ink2)}
+a.video .play{display:grid;place-items:center;width:44px;height:44px;margin-right:8px;border-radius:50%;background:#e62117;color:#fff;font-size:16px}
+@media (max-width:600px){a.video{grid-template-columns:1fr}a.video img{width:100%}a.video .play{display:none}}
 /* when the solution is open, the correct option turns green */
 section.q:has(details[open]) li.ok{background:var(--ok-soft);box-shadow:inset 3px 0 0 var(--ok)}
 section.q:has(details[open]) li.ok .lt{color:var(--ok)}
