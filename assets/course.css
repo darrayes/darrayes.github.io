@@ -102,3 +102,10 @@ a.lcard:hover .draw{animation:draw 1.1s ease-out}
   .lcard .body{padding:12px 14px}
 }
 @media print{#xprev{display:none}.lcard{break-inside:avoid}}
+
+/* ---------- examinations section ---------- */
+.secsub{margin:-4px 0 14px;color:var(--ink2);font-size:15.5px}
+.lcards.exams .lcard{border-left:4px solid #14916a}
+.stats a.statlink{background:#ddf4ea;border:1px solid #bfe8d6;border-radius:999px;padding:5px 12px;color:#0f6e50;text-decoration:none}
+.stats a.statlink b{color:#0f6e50}
+.stats a.statlink:hover{border-color:#14916a}
