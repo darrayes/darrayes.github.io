@@ -109,3 +109,40 @@ a.lcard:hover .draw{animation:draw 1.1s ease-out}
 .stats a.statlink{background:#ddf4ea;border:1px solid #bfe8d6;border-radius:999px;padding:5px 12px;color:#0f6e50;text-decoration:none}
 .stats a.statlink b{color:#0f6e50}
 .stats a.statlink:hover{border-color:#14916a}
+
+/* ---------- latest-exam banner ---------- */
+.xbanner{display:flex;align-items:center;gap:16px;margin:22px 0 0;padding:16px 18px;border-radius:14px;
+  background:linear-gradient(100deg,#e3f6ee,#f3fbf7);border:1px solid #bfe8d6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.xb-ico{font-size:28px;line-height:1;flex:none}
+.xb-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.xb-k{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#14916a}
+.xb-txt b{font-size:17px;color:var(--ink)}
+.xb-s{font-size:13.5px;color:var(--ink2)}
+.xb-go{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.xb-open{background:#14916a;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:8px 16px;border-radius:999px;white-space:nowrap}
+.xb-open:hover{background:#0f6e50}
+.xb-vid,.xb-all{font-size:13px;color:#0f6e50;text-decoration:none;white-space:nowrap}
+.xb-vid:hover,.xb-all:hover{text-decoration:underline}
+@media (max-width:640px){.xbanner{flex-wrap:wrap}.xb-ico{display:none}.xb-go{flex-direction:row;align-items:center;flex-wrap:wrap;width:100%}}
+
+/* ---------- sticky section bar ---------- */
+.secnav{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;margin:22px -12px 0;padding:8px 12px;
+  background:color-mix(in srgb,var(--bg,#faf9f6) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);font:600 13.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.secnav a{padding:8px 13px;border-radius:999px;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.secnav a:hover{background:var(--paper);color:var(--ink)}
+.secnav a.on{background:var(--ink);color:#fff}
+.secnav a[href="#exams"]{color:#0f6e50}
+.secnav a[href="#exams"].on{background:#14916a;color:#fff}
+.wrap.wide h2[id]{scroll-margin-top:64px}
+@media print{.secnav{display:none}}
+
+/* ---------- course-specific header art ---------- */
+.chero{isolation:isolate;overflow:hidden;margin:0 -22px;padding:24px 22px 22px;border-radius:18px;
+  background:linear-gradient(120deg,var(--bg) 35%,color-mix(in srgb,var(--hue) 9%,var(--bg)));border:1px solid color-mix(in srgb,var(--hue) 14%,var(--line))}
+.chero .cart{position:absolute;z-index:-1;top:50%;transform:translateY(-50%);right:-24px;width:min(420px,52%);pointer-events:none;opacity:.42;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 55%);mask-image:linear-gradient(to right,transparent 0,#000 55%)}
+.chero .cart svg{width:100%;height:auto;display:block}
+.chero .lede{max-width:640px}
+@media (max-width:640px){.chero{margin:0 -8px;padding:18px 14px}.chero .cart{opacity:.2;width:85%;right:-30px}}
+@media print{.chero .cart{display:none}}

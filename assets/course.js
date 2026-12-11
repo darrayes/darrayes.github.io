@@ -38,3 +38,19 @@
   addEventListener("scroll",()=>{if(cur) hide();},{passive:true});
   addEventListener("keydown",e=>{if(e.key==="Escape") hide();});
 })();
+
+/* sticky section bar: highlight the section in view */
+(function(){
+  var nav=document.querySelector('.secnav'); if(!nav) return;
+  var links=[].slice.call(nav.querySelectorAll('a')), heads=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function spy(){
+    var y=window.scrollY+90, k=-1;
+    heads.forEach(function(h,i){ if(h && h.getBoundingClientRect().top+window.scrollY<=y) k=i; });
+    if(window.innerHeight+window.scrollY>=document.body.scrollHeight-4){
+      var h=links.map(function(a){return a.getAttribute('href')}).indexOf(location.hash);
+      k = h>=0 ? h : heads.length-1;
+    }
+    links.forEach(function(a,i){ a.classList.toggle('on', i===k); });
+  }
+  window.addEventListener('scroll',spy,{passive:true}); window.addEventListener('hashchange',spy); spy();
+})();
