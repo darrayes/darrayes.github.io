@@ -61,6 +61,7 @@ a.lcard:hover .thumb svg{transform:scale(1.05)}
 .lcard .tag{background:color-mix(in srgb,var(--hue) 12%,#fff);color:color-mix(in srgb,var(--hue) 85%,#000)}
 .lcard .tag.t-lab{background:var(--hue);color:#fff}
 .lcard .tag.t-soon{background:transparent;border:1px dashed var(--hue);color:var(--hue)}
+.lcard .tag.t-exam{background:#14916a;color:#fff}
 .lcard .tag.t-doc{background:var(--soft);color:var(--ink2)}
 .lcard.soon{border-style:dashed;background:color-mix(in srgb,var(--paper) 60%,transparent);cursor:help}
 .lcard.soon .thumb{filter:saturate(.55);opacity:.85;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hue) 6%,#fff) 0 8px,color-mix(in srgb,var(--hue) 2%,#fff) 8px 16px)}
